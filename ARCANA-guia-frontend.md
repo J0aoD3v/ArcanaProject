@@ -2,13 +2,15 @@
 
 ## Produto
 
-ARCANA é um catálogo de experiências simbólicas de tarô, astrologia, oráculos, numerologia e reflexão. O frontend ajuda a descobrir cada experiência antes de solicitar qualquer dado. Leituras são convites à reflexão, não previsões garantidas nem aconselhamento profissional.
+ARCANA é um catálogo de experiências simbólicas de tarô, astrologia, oráculos, numerologia e reflexão. A interface ajuda a conhecer cada experiência antes de solicitar qualquer dado. Leituras são convites à reflexão, não previsões garantidas nem aconselhamento profissional.
 
-## Direção visual
+## Stack e direção visual
 
-Uma interface Frutiger Aero contemporânea com a sensação de um menu de DVD: destaque estático, coleções navegáveis, capítulos numerados, brilho e superfícies de vidro. A referência é apenas de atmosfera; não reproduzir marcas ou telas da Disney.
+O frontend usa Next.js App Router, React e JavaScript. As páginas vivem em `app/`; componentes reutilizáveis e views ficam em `src/`. O deploy da aplicação Next é feito pela Vercel a partir da raiz do repositório.
 
-Paleta fria, centralizada em `src/style.css`:
+A direção visual é uma interface Frutiger Aero contemporânea com a sensação de um menu de DVD: destaque editorial, coleções navegáveis, capítulos numerados, brilho e superfícies de vidro. A referência é apenas de atmosfera; não reproduzir marcas ou telas da Disney.
+
+Paleta fria, centralizada em `src/styles-globals.css`:
 
 | Uso | Cor |
 | --- | --- |
@@ -23,43 +25,45 @@ Usar superfícies translúcidas claras, contornos luminosos, gradientes suaves e
 
 ## Navegação e telas
 
-- `/` — `HomeView.vue`: início editorial, vídeo MP4 em loop, experiência em destaque, atalhos de coleções e trilhos.
-- `/explorar` — `ExploreView.vue`: busca por texto, filtro de categoria e disponibilidade, resultado vazio recuperável.
-- `/categoria/:slug` — `CategoryView.vue`: coleção filtrada.
-- `/servico/:slug` — `ServiceView.vue`: descrição, etapas, informações necessárias, limites, favoritos e recomendações relacionadas.
-- `/favoritos` — `FavoritesView.vue`: seleção salva no dispositivo.
-- `/minha-jornada` — `JourneyView.vue`: experiências visitadas recentemente.
-- `/perfil` — `ProfileView.vue`: preferências locais e opção para limpar favoritos e histórico.
-- `/creditos` — `CreditsView.vue`: identificação do autor e aviso do projeto.
+- `/` — início editorial, vídeo MP4 em loop, experiência em destaque, coleções e trilhos.
+- `/explorar` — busca por texto, filtro de categoria e disponibilidade, resultado vazio recuperável.
+- `/categoria/:slug` — coleção filtrada.
+- `/servico/:slug` — descrição, etapas, informações necessárias, favoritos e recomendações relacionadas.
+- `/favoritos` — seleção salva no dispositivo.
+- `/minha-jornada` — experiências visitadas recentemente.
+- `/perfil` — preferências locais e opção para limpar favoritos e histórico.
+- `/creditos` — identificação do autor e aviso do projeto.
+- Caminhos não reconhecidos redirecionam para `/`.
 
-Usar Vue 3, Vue Router e Vite. Cada página fica em um componente separado dentro de `src/views/`; `src/router.js` registra a view correspondente e `App.vue` fornece o layout compartilhado.
+Cada URL tem um `page.jsx` em `app/`. As rotas dinâmicas usam `[slug]`; `app/[...slug]/page.jsx` implementa o fallback para caminhos desconhecidos. `app/layout.jsx` contém o layout raiz, metadados e o shell compartilhado.
 
-O catálogo fica em `src/data/catalog.js`; componentes visuais compartilhados ficam em `src/components/`; o estado privado fica em `src/stores/library.js`. Favoritos, histórico e preferências usam `localStorage` e não devem conter dados sensíveis.
-
-## Estrutura de responsabilidades
+## Responsabilidades
 
 | Responsabilidade | Arquivo ou diretório |
 | --- | --- |
-| Estrutura global, navegação e rodapé | `src/App.vue` |
-| Definição das rotas | `src/router.js` |
-| Páginas da aplicação | `src/views/` |
-| Componentes reutilizáveis | `src/components/` |
-| Catálogo e filtros | `src/data/catalog.js` |
-| Favoritos, histórico e preferências | `src/stores/library.js` |
-| Estilos globais | `src/style.css` |
+| Rotas e layout raiz | `app/` |
+| Navegação, shell e contexto local | `src/components/AppShell.jsx`, `src/components/LibraryProvider.jsx` |
+| Cards e player | `src/components/` |
+| Páginas e conteúdo de cada tela | `src/views/` |
+| Catálogo e filtros | `src/lib/catalog.js` |
+| Estilos globais | `app/globals.css`, `src/styles-globals.css` |
+| Assets públicos | `public/` |
+| Testes do catálogo | `tests/` |
 
-Ao adicionar uma nova página, criar uma view dedicada, registrar uma rota em `src/router.js` e evitar colocar lógica específica da página no componente global `App.vue`.
+Manter componentes de página específicos em `src/views/` e compartilhar navegação, estado e elementos visuais por `src/components/`. Usar os `Link` e hooks de navegação do Next para rotas; não recriar um roteador client-side.
 
-## Limites funcionais
+## Dados locais e limites funcionais
 
-O catálogo e as telas são demonstrativos. Cálculos, sorteios, interpretações, autenticação, API, sincronização, pagamentos e banco remoto ainda não estão implementados. Ações indisponíveis devem ser identificadas como em preparação; não simular cálculos ou previsões reais.
+O catálogo e as telas são demonstrativos. Favoritos, histórico, preferências e volume do player ficam apenas no `localStorage` do navegador. Não persistir dados pessoais sensíveis nem tratar dados locais como autenticação ou armazenamento compartilhado.
 
-O vídeo da página inicial é local, silencioso e repetido em loop, preservando a proporção original. O popup SoundCloud global oferece controles abaixo do embed, salva o volume neste navegador e pode ser recolhido ao ícone no canto inferior direito. Ele depende de conexão externa; o autoplay pode ser restringido pelo navegador. A lista da playlist fica oculta.
+O catálogo usa lógica determinística para busca, categorias e disponibilidade. Cálculos, sorteios, interpretações, autenticação, API, sincronização, pagamentos e banco remoto ainda não estão implementados. Ações indisponíveis devem ser identificadas como em preparação; não simular cálculos ou previsões reais.
+
+O vídeo da página inicial é local, silencioso e repetido em loop. O popup SoundCloud global oferece controles abaixo do embed, salva o volume neste navegador e pode ser recolhido ao ícone no canto inferior direito. Ele depende de conexão externa; o autoplay pode ser restringido pelo navegador.
 
 ## Critérios de manutenção
 
 - Manter conteúdo separado da apresentação e atualizar o catálogo pelos dados.
 - Manter estados vazios, mensagens e controles acessíveis.
 - Evitar métricas inventadas e promessas de resultados.
-- Executar `npm test` e `npm run build` antes de publicar mudanças.
+- Executar `npm test` e `npm run build` antes de publicar.
 - Consultar [o rascunho do backend](./ARCANA-backend-rascunho.md) antes de iniciar integrações de dados ou IA.

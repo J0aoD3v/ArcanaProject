@@ -13,10 +13,11 @@ Proposta para orientar uma fase futura. Não é uma especificação fechada e n�
 ## Arquitetura inicial
 
 ```text
-Vue app
-  → views separadas por página
-  → componentes compartilhados
-  → catálogo e estado local
+Next.js / React App Router
+  → rotas em app/
+  → views em src/views/
+  → componentes compartilhados em src/components/
+  → catálogo em src/lib/catalog.js e estado local
   → API (autorização, validação e limites)
     → serviços de domínio (regras e algoritmos puros)
     → PostgreSQL (contas, catálogo e dados autorizados)
@@ -25,14 +26,14 @@ Vue app
 
 ## Estrutura frontend atual
 
-O frontend já possui componentes específicos por página em `src/views/`: início, exploração, categoria, serviço, favoritos, jornada, preferências e créditos. `src/router.js` encaminha cada URL para uma view e `App.vue` mantém o layout compartilhado.
+O frontend usa Next.js App Router com React. As URLs são definidas em `app/`, as telas ficam em `src/views/` e `src/components/AppShell.jsx` mantém o layout compartilhado. O catálogo está em `src/lib/catalog.js`; `src/components/LibraryProvider.jsx` mantém favoritos, histórico e preferências no `localStorage`.
 
 Antes da integração do backend:
 
-- `src/data/catalog.js` será substituído ou complementado por uma API de catálogo.
-- `src/stores/library.js` mantém temporariamente dados locais no `localStorage`.
+- `src/lib/catalog.js` será substituído ou complementado por uma API de catálogo.
+- `src/components/LibraryProvider.jsx` mantém temporariamente dados locais no `localStorage`.
 - `favorites` e `journey_entries` serão migrados para persistência autenticada somente após consentimento e definição de retenção.
-- Componentes de view não devem conter chamadas de infraestrutura; manter validação e integração em módulos de serviço.
+- Views e componentes não devem conter chamadas de infraestrutura; manter validação e integração em módulos de serviço.
 
 Separar responsabilidades em módulos pequenos: catálogo, biblioteca do usuário, experiências e interpretações. Começar como um monólito modular; dividir serviços apenas quando carga ou manutenção justificarem.
 

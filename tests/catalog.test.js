@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { categories, filterServices, services } from '../src/data/catalog.js'
+import { categories, filterServices, services } from '../src/lib/catalog.js'
 
 test('catalog defines experiences for each planned collection', () => {
   const serviceCategories = new Set(services.map((service) => service.category))

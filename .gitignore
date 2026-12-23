@@ -2,8 +2,11 @@
 node_modules/
 
 # Build output
-dist/
+.next/
+out/
 coverage/
+next-env.d.ts
+*.tsbuildinfo
 
 # Local environment files
 .env
