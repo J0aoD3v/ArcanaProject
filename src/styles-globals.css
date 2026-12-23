@@ -310,6 +310,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .settings-row:last-child { border-bottom: 0; }
 .settings-row h3 { font-size: 12px; }.settings-row p { margin: 4px 0 0; color: #7993a1; font-size: 10px; }
 .profile-footnote { margin: 14px 2px; color: #8098a5; font-size: 9px; }
+.account-panel { display: grid; gap: 16px; margin-top: 15px; padding: 23px; }
+.account-heading h2 { margin: 0; font-family: Manrope, sans-serif; font-size: 20px; letter-spacing: -.035em; }
+.account-heading p:last-child { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.auth-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
+.auth-tab { padding: 9px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #6f8b9b; cursor: pointer; font-size: 11px; font-weight: 700; }
+.auth-tab.is-active { border-bottom-color: #4b9fc5; color: #28769f; }
+.auth-panel { display: grid; max-width: 430px; gap: 14px; }
+.account-form { display: grid; gap: 12px; }
+.account-field { display: grid; gap: 6px; color: #587789; font-size: 11px; font-weight: 700; }
+.account-field input { width: 100%; min-height: 40px; padding: 0 11px; border: 1px solid rgb(255 255 255 / 90%); border-radius: 11px; background: rgb(255 255 255 / 70%); box-shadow: inset 0 1px 2px rgb(65 132 158 / 6%); color: var(--ink); }
+.account-submit { justify-self: start; }
+.auth-divider { display: flex; align-items: center; gap: 10px; color: #8ca3af; font-size: 10px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: var(--line); content: ''; }
+.account-signed-in { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.account-signed-in p, .account-status { margin: 0; color: #587789; font-size: 11px; line-height: 1.6; }
+.account-error { margin: 0; color: #a34963; font-size: 11px; line-height: 1.6; }
 .switch { position: relative; display: inline-flex; width: 40px; height: 23px; flex: 0 0 auto; cursor: pointer; }
 .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .switch > span:first-of-type { position: absolute; inset: 0; border: 1px solid #d7e8eb; border-radius: 20px; background: #e5eef1; transition: background .2s ease; }
@@ -322,6 +338,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-footer a:not(:first-child) { color: #5f91a1; font-weight: 600; }
 .footer-copyright { color: #a0b1ba; }
 .app-footer .footer-about { margin-left: auto; }
+.login-page { display: grid; min-height: min(68vh, 660px); place-items: center; padding: 24px 12px; }
+.login-card { display: grid; width: min(100%, 440px); justify-items: center; gap: 13px; padding: clamp(24px, 5vw, 42px); border: 1px solid rgb(255 255 255 / 88%); border-radius: var(--radius-lg); background: var(--glass); box-shadow: var(--shadow); text-align: center; backdrop-filter: blur(18px); }
+.login-card .eyebrow { margin: 0; }
+.login-card h1 { margin: 0; font-family: Manrope, sans-serif; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.04em; }
+.login-card > p:not(.eyebrow) { margin: 0; color: var(--muted); line-height: 1.65; }
+.login-card .account-form { width: min(360px, 100%); text-align: left; }
+.login-card .account-form p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.login-card .account-form a { color: #398da6; font-weight: 700; }
+.login-card [role="alert"] { color: #a34963; font-size: 13px; }
+.login-card [role="status"] { color: #587789; font-size: 13px; }
+.login-card button { min-height: 42px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 80%); border-radius: 12px; background: linear-gradient(135deg, #57b6c4, #498fc0); box-shadow: 0 7px 16px rgb(55 144 168 / 23%), inset 0 1px 1px rgb(255 255 255 / 45%); color: #fff; cursor: pointer; font-size: 13px; font-weight: 700; }
+.login-card button:disabled { cursor: progress; opacity: .7; }
+.login-card > a { color: #398da6; font-size: 12px; font-weight: 700; }
 .credits-panel { display: grid; max-width: 720px; gap: 10px; margin: 4px 0 20px; padding: 28px; }
 .credits-panel .eyebrow, .credits-note .eyebrow { margin: 0; }
 .credits-panel h2, .credits-note h2 { margin: 0; font-family: Manrope, sans-serif; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }

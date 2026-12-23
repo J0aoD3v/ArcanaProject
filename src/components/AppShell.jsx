@@ -22,6 +22,9 @@ const pageLabels = {
   journey: 'SEU HISTÓRICO',
   profile: 'PREFERÊNCIAS',
   credits: 'CRÉDITOS',
+  privacy: 'POLÍTICA DE PRIVACIDADE',
+  terms: 'TERMOS DE SERVIÇO',
+  login: 'ENTRAR',
 }
 
 function getPageLabel(pathname) {
@@ -33,6 +36,9 @@ function getPageLabel(pathname) {
   if (pathname === '/minha-jornada') return pageLabels.journey
   if (pathname === '/perfil') return pageLabels.profile
   if (pathname === '/creditos') return pageLabels.credits
+  if (pathname === '/privacidade') return pageLabels.privacy
+  if (pathname === '/termos') return pageLabels.terms
+  if (pathname === '/login') return pageLabels.login
   return pageLabels.home
 }
 
@@ -143,7 +149,9 @@ function ShellContent({ children }) {
           <footer className="app-footer">
             <Link href="/">ARCANA</Link>
             <span>Um universo de experiências simbólicas.</span>
-            <Link href="/perfil">Privacidade &amp; preferências</Link>
+            <Link href="/perfil">Preferências</Link>
+            <Link href="/privacidade">Política de Privacidade</Link>
+            <Link href="/termos">Termos de Serviço</Link>
             <span className="footer-copyright">© 2026 ARCANA</span>
             <Link className="footer-about" href="/creditos">Créditos e aviso</Link>
           </footer>
