@@ -164,7 +164,7 @@ export const services = [
     tone: 'mint',
     tags: ['diário', 'escrita', 'autoconhecimento'],
     duration: 'Livre',
-    status: 'coming-soon',
+    status: 'available',
     steps: ['Escolha uma pergunta', 'Escreva sem buscar uma resposta perfeita', 'Volte às suas anotações quando quiser'],
     needs: ['Suas anotações permanecem somente neste dispositivo nesta demonstração'],
   },

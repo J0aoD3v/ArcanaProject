@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLibrary } from '../components/LibraryProvider.jsx'
 import ServiceCard from '../components/ServiceCard.jsx'
+import SymbolicJournal from '../components/SymbolicJournal.jsx'
 import { categories, services } from '../lib/catalog.js'
+import { JOURNAL_SERVICE_ID } from '../lib/journal.js'
 
 export default function ServiceView() {
   const { slug } = useParams()
@@ -29,7 +31,11 @@ export default function ServiceView() {
               <h2>{service.title}</h2>
               <p>{service.description}</p>
               <div className="detail-actions">
-                <button className="button button-primary" type="button" disabled>Experiência em preparação</button>
+                {service.id === JOURNAL_SERVICE_ID ? (
+                  <a className="button button-primary" href="#journal">Começar meu diário</a>
+                ) : (
+                  <button className="button button-primary" type="button" disabled>Experiência em preparação</button>
+                )}
                 <button
                   className="button button-glass"
                   type="button"
@@ -46,6 +52,11 @@ export default function ServiceView() {
             <section className="glass-panel detail-info"><p className="eyebrow">O PERCURSO</p><h3>Como funciona</h3><ol className="step-list">{service.steps.map((step, index) => <li key={step}><span>0{index + 1}</span>{step}</li>)}</ol></section>
             <section className="glass-panel detail-info"><p className="eyebrow">ANTES DE COMEÇAR</p><h3>O que você precisa</h3><ul className="needs-list">{service.needs.map((need) => <li key={need}>{need}</li>)}</ul><p className="privacy-note">Nenhuma informação será enviada ou salva nesta demonstração. Leituras são interpretações simbólicas, nunca previsões garantidas.</p></section>
           </div>
+          {service.id === JOURNAL_SERVICE_ID && (
+            <div id="journal">
+              <SymbolicJournal />
+            </div>
+          )}
           <section className="catalog-section related-section">
             <div className="section-title-row"><div><p className="eyebrow">SEU PRÓXIMO CAPÍTULO</p><h2>Talvez você também goste</h2></div></div>
             <div className="service-grid">
