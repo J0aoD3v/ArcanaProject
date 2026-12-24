@@ -237,7 +237,7 @@ export function ForgotPasswordForm() {
       if (authError) throw authError
 
       setMessage(
-        'Se existir uma conta com esse e-mail, enviaremos um link para redefinir a senha. Confira também o spam.',
+        'Se houver uma conta com esse e-mail, enviaremos um link para redefinir a senha. Confira também o spam. Se você criou sua conta com Google, pode entrar usando Google — não precisa definir uma senha.',
       )
     } catch (authError) {
       setError(

@@ -26,10 +26,11 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
 ## Configurar backend v1
 
 1. Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` em `.env.local` e nas variáveis do projeto Vercel (Production, Preview e Development). Não use uma Secret key em variável `NEXT_PUBLIC_*`.
-2. O cliente de navegador fica em `utils/supabase/client.js`; o de servidor, em `utils/supabase/server.js`.
-3. `proxy.js` renova cookies de sessão quando necessário sem exigir login nem redirecionar as páginas públicas.
-4. Execute a migração `supabase/migrations/20261223183512_arcana_backend_v1.sql` no SQL Editor do projeto Supabase.
-5. As rotas REST ficam disponíveis em `/api/v1/`.
+2. Para permitir a exclusão permanente de contas, configure `SUPABASE_SERVICE_ROLE_KEY` em `.env.local` e como variável de servidor na Vercel. Essa chave privilegiada deve permanecer fora do navegador: nunca use o prefixo `NEXT_PUBLIC_` nem a inclua no Git.
+3. O cliente de navegador fica em `utils/supabase/client.js`; o de servidor, em `utils/supabase/server.js`.
+4. `proxy.js` renova cookies de sessão quando necessário sem exigir login nem redirecionar as páginas públicas.
+5. Execute as migrações em `supabase/migrations/` no SQL Editor do projeto Supabase, em ordem. Elas criam as tabelas, o bucket das fotos e os campos de preferência de avatar necessários.
+6. As rotas REST ficam disponíveis em `/api/v1/`; `DELETE /api/v1/profiles/me` apaga a conta autenticada e seus dados vinculados.
 
 > Organização de código (Clean Code):
 > - libs “server-only” vivem em `src/server/**`

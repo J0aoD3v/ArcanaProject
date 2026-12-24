@@ -195,6 +195,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 11px; cursor: pointer; font-size: 10px; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
 .button:not(:disabled):hover { transform: translateY(-2px); }
 .button-primary { border-color: rgb(255 255 255 / 75%); background: linear-gradient(135deg, #57b6c4, #498fc0); box-shadow: 0 7px 16px rgb(55 144 168 / 23%), inset 0 1px 1px rgb(255 255 255 / 45%); color: #fff; }
+.button-danger { border-color: rgb(255 255 255 / 72%); background: linear-gradient(135deg, #c6536a, #a83e59); box-shadow: 0 7px 16px rgb(158 55 81 / 20%), inset 0 1px 1px rgb(255 255 255 / 28%); color: #fff; }
+.button-danger-outline { border-color: rgb(177 71 97 / 28%); background: rgb(255 241 244 / 72%); color: #a34963; }
 .button-quiet { background: rgb(255 255 255 / 40%); color: #497e91; }
 .button-glass, .button-outline { border-color: rgb(255 255 255 / 84%); background: rgb(255 255 255 / 52%); box-shadow: inset 0 1px 1px #fff; color: #367f96; }
 .button:disabled { cursor: not-allowed; opacity: .7; }
@@ -331,6 +333,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-notice-content h2 { margin: 0; color: var(--ink); font-family: Manrope, sans-serif; font-size: 22px; letter-spacing: -.04em; }
 .account-notice-content > p:not(.eyebrow) { max-width: 330px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .account-notice-dialog.is-error .account-notice-symbol { border-color: rgb(163 73 99 / 18%); background: linear-gradient(145deg, #fff0f3, #f8e4ed); color: #a34963; font-weight: 800; }
+.account-notice-dialog.is-danger .account-notice-symbol { border-color: rgb(163 73 99 / 20%); background: linear-gradient(145deg, #fff0f3, #f8e4ed); color: #a34963; font-weight: 900; }
+.account-delete-content { justify-items: stretch; text-align: left; }
+.account-delete-content > .account-notice-symbol,
+.account-delete-content > .eyebrow,
+.account-delete-content > h2 { justify-self: center; text-align: center; }
+.account-delete-local-note { padding: 10px 12px; border-radius: 10px; background: rgb(240 245 247 / 78%); font-size: 10px !important; }
+.account-delete-confirm-field { margin-top: 2px; }
+.account-delete-confirm-field input { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid var(--input-border); border-radius: 11px; background: var(--input-bg); color: var(--ink); font-size: 13px; letter-spacing: .08em; }
+.account-delete-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 3px; }
+.account-danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 4px; padding: 16px 17px; border: 1px solid rgb(177 71 97 / 22%); border-radius: 15px; background: rgb(255 247 249 / 58%); }
+.account-danger-zone h3 { margin: 0; color: #a34963; font-family: Manrope, sans-serif; font-size: 12px; }
+.account-danger-zone p { margin: 5px 0 0; color: #846c74; font-size: 10px; line-height: 1.5; }
 .account-spam-reminder { display: grid; width: 100%; gap: 4px; margin-top: 3px; padding: 13px 15px; border: 1px solid rgb(78 159 174 / 18%); border-radius: 13px; background: rgb(228 247 246 / 66%); color: #527a85; text-align: left; }
 .account-spam-reminder strong { color: #347b84; font-size: 11px; }
 .account-spam-reminder span { font-size: 10px; line-height: 1.5; }
@@ -552,6 +566,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-info { padding: 17px; }
   .profile-intro { gap: 13px; padding: 18px; }
   .account-name-fields { grid-template-columns: 1fr; }
+  .account-danger-zone { align-items: stretch; flex-direction: column; }
+  .account-delete-actions { flex-direction: column-reverse; }
+  .account-delete-actions .button { width: 100%; }
   .account-avatar-settings { align-items: stretch; flex-direction: column; gap: 13px; padding: 14px; }
   .account-avatar-actions { justify-content: flex-start; }
   .profile-avatar { width: 46px; height: 46px; }
@@ -896,6 +913,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-color: rgb(226 130 156 / 25%);
   background: rgb(99 45 62 / 38%);
   color: #ffc0cf;
+}
+
+:root.dark-theme .button-danger-outline {
+  border-color: rgb(226 130 156 / 32%);
+  background: rgb(99 45 62 / 38%);
+  color: #ffc0cf;
+}
+
+:root.dark-theme .account-notice-dialog.is-danger .account-notice-symbol {
+  border-color: rgb(226 130 156 / 25%);
+  background: rgb(99 45 62 / 38%);
+  color: #ffc0cf;
+}
+
+:root.dark-theme .account-delete-local-note {
+  background: rgb(255 255 255 / 5%);
+}
+
+:root.dark-theme .account-danger-zone {
+  border-color: rgb(226 130 156 / 24%);
+  background: rgb(99 45 62 / 19%);
+}
+
+:root.dark-theme .account-danger-zone h3 {
+  color: #ffc0cf;
+}
+
+:root.dark-theme .account-danger-zone p {
+  color: #c9aeb7;
 }
 
 :root.dark-theme .account-spam-reminder {

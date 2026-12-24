@@ -13,6 +13,10 @@ export const profilePatchSchema = z.object({
   message: 'At least one field is required',
 })
 
+export const accountDeleteSchema = z.object({
+  confirmation: z.literal('EXCLUIR'),
+}).strict()
+
 export const readingCreateSchema = z.object({
   tipo: z.enum(['taro', 'astrologia', 'numerologia', 'oraculo']),
   pergunta: z.string().trim().max(5000).nullable().optional(),

@@ -50,6 +50,7 @@ function getAccountNames(user) {
 export default function AccountPanel() {
   const supabase = useMemo(() => createClient(), [])
   const signupNoticeDialog = useRef(null)
+  const deleteAccountDialog = useRef(null)
   const {
     imageUrl: profileImageUrl,
     customAvatarUrl,
@@ -70,6 +71,8 @@ export default function AccountPanel() {
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [showSignupNotice, setShowSignupNotice] = useState(false)
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false)
+  const [deleteConfirmation, setDeleteConfirmation] = useState('')
 
   useEffect(() => {
     const dialog = signupNoticeDialog.current
@@ -79,6 +82,14 @@ export default function AccountPanel() {
     if (hasFeedback && !dialog.open) dialog.showModal()
     if (!hasFeedback && dialog.open) dialog.close()
   }, [errorMessage, message, showSignupNotice])
+
+  useEffect(() => {
+    const dialog = deleteAccountDialog.current
+    if (!dialog) return
+
+    if (showDeleteAccountDialog && !dialog.open) dialog.showModal()
+    if (!showDeleteAccountDialog && dialog.open) dialog.close()
+  }, [showDeleteAccountDialog])
 
   useEffect(() => {
     const accountNames = getAccountNames(user)
@@ -333,6 +344,57 @@ export default function AccountPanel() {
     }
   }
 
+  async function deleteAccount() {
+    if (!user || deleteConfirmation.trim() !== 'EXCLUIR') return
+
+    setSubmitting(true)
+    setMessage('')
+    setErrorMessage('')
+
+    try {
+      const response = await fetch('/api/v1/profiles/me', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: 'EXCLUIR' }),
+      })
+      const result = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        const errorMessage = response.status === 503
+          ? result?.error?.message
+          : response.status === 401
+            ? 'Sua sessão expirou. Entre novamente antes de excluir a conta.'
+            : 'Não foi possível excluir sua conta. Tente novamente.'
+        throw new Error(errorMessage)
+      }
+
+      deleteAccountDialog.current?.close()
+      setUser(null)
+      setDeleteConfirmation('')
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: 'local',
+      })
+      if (signOutError) {
+        console.error('Could not clear the local session after account deletion', signOutError)
+        setMessage(
+          'Conta excluída. Recarregue a página para encerrar a sessão neste dispositivo.',
+        )
+      } else {
+        setMessage('Sua conta e os dados associados foram excluídos.')
+      }
+    } catch (error) {
+      console.error('Could not delete the account', error)
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível excluir sua conta. Tente novamente.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   function chooseMode(nextMode) {
     setMode(nextMode)
     setMessage('')
@@ -393,6 +455,65 @@ export default function AccountPanel() {
             Fechar
           </button>
         </div>
+      </dialog>
+      <dialog
+        ref={deleteAccountDialog}
+        className="account-notice-dialog is-danger"
+        aria-labelledby="delete-account-title"
+        aria-describedby="delete-account-description"
+        onCancel={(event) => {
+          if (submitting) event.preventDefault()
+        }}
+        onClose={() => {
+          setShowDeleteAccountDialog(false)
+          setDeleteConfirmation('')
+        }}
+      >
+        <form
+          className="account-notice-content account-delete-content"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void deleteAccount()
+          }}
+        >
+          <span className="account-notice-symbol" aria-hidden="true">!</span>
+          <p className="eyebrow">AÇÃO PERMANENTE</p>
+          <h2 id="delete-account-title">Excluir sua conta?</h2>
+          <p id="delete-account-description">
+            Seu perfil, leituras e outros dados associados à conta serão
+            apagados permanentemente. Esta ação não pode ser desfeita.
+          </p>
+          <p className="account-delete-local-note">
+            Favoritos e histórico salvos apenas neste navegador não serão apagados.
+          </p>
+          <label className="account-field account-delete-confirm-field">
+            <span>Digite EXCLUIR para confirmar</span>
+            <input
+              autoComplete="off"
+              autoCapitalize="characters"
+              value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              disabled={submitting}
+            />
+          </label>
+          <div className="account-delete-actions">
+            <button
+              className="button button-outline"
+              type="button"
+              onClick={() => deleteAccountDialog.current?.close()}
+              disabled={submitting}
+            >
+              Cancelar
+            </button>
+            <button
+              className="button button-danger"
+              type="submit"
+              disabled={submitting || deleteConfirmation.trim() !== 'EXCLUIR'}
+            >
+              {submitting ? 'Excluindo…' : 'Excluir conta'}
+            </button>
+          </div>
+        </form>
       </dialog>
       <div className="account-heading">
         <div>
@@ -517,6 +638,23 @@ export default function AccountPanel() {
               {submitting ? 'Salvando…' : 'Salvar nome'}
             </button>
           </form>
+          <section className="account-danger-zone" aria-labelledby="account-danger-title">
+            <div>
+              <h3 id="account-danger-title">Zona de perigo</h3>
+              <p>Exclua permanentemente sua conta e os dados associados.</p>
+            </div>
+            <button
+              className="button button-danger-outline"
+              type="button"
+              onClick={() => {
+                setDeleteConfirmation('')
+                setShowDeleteAccountDialog(true)
+              }}
+              disabled={submitting}
+            >
+              Excluir conta
+            </button>
+          </section>
         </>
       ) : (
         <>
