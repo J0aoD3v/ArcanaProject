@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import GoogleLoginButton from './GoogleLoginButton.jsx'
@@ -49,6 +49,7 @@ function getAccountNames(user) {
 
 export default function AccountPanel() {
   const supabase = useMemo(() => createClient(), [])
+  const signupNoticeDialog = useRef(null)
   const {
     imageUrl: profileImageUrl,
     customAvatarUrl,
@@ -68,6 +69,16 @@ export default function AccountPanel() {
   const [changingAvatarPreference, setChangingAvatarPreference] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  const [showSignupNotice, setShowSignupNotice] = useState(false)
+
+  useEffect(() => {
+    const dialog = signupNoticeDialog.current
+    if (!dialog) return
+
+    const hasFeedback = Boolean(showSignupNotice || message || errorMessage)
+    if (hasFeedback && !dialog.open) dialog.showModal()
+    if (!hasFeedback && dialog.open) dialog.close()
+  }, [errorMessage, message, showSignupNotice])
 
   useEffect(() => {
     const accountNames = getAccountNames(user)
@@ -139,9 +150,7 @@ export default function AccountPanel() {
           setUser(data.user)
           setMessage('Conta criada e sessão iniciada.')
         } else {
-          setMessage(
-            'Quase lá! Se for necessária a confirmação, confira o link enviado ao seu e-mail. Se não encontrar, verifique a caixa de spam — nossos e-mails podem parar lá.',
-          )
+          setShowSignupNotice(true)
         }
         setFirstName('')
         setLastName('')
@@ -336,6 +345,55 @@ export default function AccountPanel() {
       aria-labelledby="account-title"
       aria-busy={checkingSession}
     >
+      <dialog
+        ref={signupNoticeDialog}
+        className={`account-notice-dialog${errorMessage && !showSignupNotice ? ' is-error' : ''}`}
+        aria-labelledby="account-notice-title"
+        aria-describedby="account-notice-description"
+        onClose={() => {
+          setShowSignupNotice(false)
+          setMessage('')
+          setErrorMessage('')
+        }}
+      >
+        <div className="account-notice-content">
+          {showSignupNotice ? (
+            <>
+              <span className="account-notice-symbol" aria-hidden="true">✉</span>
+              <p className="eyebrow">SÓ MAIS UM PASSO</p>
+              <h2 id="account-notice-title">Confira seu e-mail</h2>
+              <p id="account-notice-description">
+                Sua conta está quase pronta. Abra o link de confirmação que enviamos
+                para concluir o cadastro.
+              </p>
+              <div className="account-spam-reminder">
+                <strong>Não encontrou?</strong>
+                <span>Confira também as pastas de spam ou lixo eletrônico.</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="account-notice-symbol" aria-hidden="true">
+                {errorMessage ? '!' : '✓'}
+              </span>
+              <p className="eyebrow">
+                {errorMessage ? 'ATENÇÃO' : 'CONTA'}
+              </p>
+              <h2 id="account-notice-title">
+                {errorMessage ? 'Não foi possível concluir' : 'Tudo certo'}
+              </h2>
+              <p id="account-notice-description">{errorMessage || message}</p>
+            </>
+          )}
+          <button
+            className="button button-primary account-notice-close"
+            type="button"
+            onClick={() => signupNoticeDialog.current?.close()}
+          >
+            Fechar
+          </button>
+        </div>
+      </dialog>
       <div className="account-heading">
         <div>
           <p className="eyebrow">CONTA</p>
@@ -569,8 +627,6 @@ export default function AccountPanel() {
         </>
       )}
 
-      {message && <p className="account-status" role="status">{message}</p>}
-      {errorMessage && <p className="account-error" role="alert">{errorMessage}</p>}
     </section>
   )
 }
