@@ -47,17 +47,14 @@ function getAccountNames(user) {
   }
 }
 
-function getAccountAvatar(user) {
-  const metadata = user?.user_metadata ?? {}
-  const imageUrl = metadata.avatar_url ?? metadata.picture
-  return typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl : undefined
-}
-
 export default function AccountPanel() {
   const supabase = useMemo(() => createClient(), [])
   const {
     imageUrl: profileImageUrl,
-    setImageUrl: setProfileImageUrl,
+    customAvatarUrl,
+    setCustomAvatarUrl,
+    useDefaultAvatar,
+    setUseDefaultAvatar,
   } = useProfileAvatar()
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
@@ -68,7 +65,7 @@ export default function AccountPanel() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
-  const [resettingAvatar, setResettingAvatar] = useState(false)
+  const [changingAvatarPreference, setChangingAvatarPreference] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -223,10 +220,7 @@ export default function AccountPanel() {
     setErrorMessage('')
 
     const storage = supabase.storage.from('arcana-avatars')
-    const previousPath = getOwnedAvatarPath(
-      profileImageUrl || getAccountAvatar(user),
-      user.id,
-    )
+    const previousPath = getOwnedAvatarPath(customAvatarUrl, user.id)
     const avatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`
 
     try {
@@ -241,14 +235,19 @@ export default function AccountPanel() {
       const { error: profileError } = await supabase
         .from('profiles')
         .upsert(
-          { id: user.id, avatar_url: data.publicUrl },
+          {
+            id: user.id,
+            avatar_url: data.publicUrl,
+            use_default_avatar: false,
+          },
           { onConflict: 'id' },
         )
         .select('id')
         .single()
       if (profileError) throw profileError
 
-      setProfileImageUrl(data.publicUrl)
+      setCustomAvatarUrl(data.publicUrl)
+      setUseDefaultAvatar(false)
       setMessage('Foto de perfil atualizada.')
 
       if (previousPath && previousPath !== avatarPath) {
@@ -269,18 +268,13 @@ export default function AccountPanel() {
     }
   }
 
-  async function resetAvatar() {
+  async function toggleAvatarPreference() {
     if (!user) return
-
-    const storage = supabase.storage.from('arcana-avatars')
-    const previousPath = getOwnedAvatarPath(
-      profileImageUrl || getAccountAvatar(user),
-      user.id,
-    )
-    if (!previousPath) return
+    if (!customAvatarUrl) return
+    const nextUseDefaultAvatar = !useDefaultAvatar
 
     setSubmitting(true)
-    setResettingAvatar(true)
+    setChangingAvatarPreference(true)
     setMessage('')
     setErrorMessage('')
 
@@ -288,29 +282,25 @@ export default function AccountPanel() {
       const { error } = await supabase
         .from('profiles')
         .upsert(
-          { id: user.id, avatar_url: null },
+          { id: user.id, use_default_avatar: nextUseDefaultAvatar },
           { onConflict: 'id' },
         )
         .select('id')
         .single()
       if (error) throw error
 
-      setProfileImageUrl(getAccountAvatar(user) || '')
-      setMessage('Foto padrão da conta restaurada.')
-
-      const { error: removeError } = await storage.remove([previousPath])
-      if (removeError) {
-        console.error('Could not remove the custom profile photo', removeError)
-        setMessage(
-          'Foto padrão restaurada. Não foi possível remover a foto personalizada anterior.',
-        )
-      }
+      setUseDefaultAvatar(nextUseDefaultAvatar)
+      setMessage(
+        nextUseDefaultAvatar
+          ? 'Foto padrão da conta ativada. Sua foto personalizada continua salva.'
+          : 'Sua foto personalizada foi reativada.',
+      )
     } catch (error) {
-      console.error('Could not restore the default profile photo', error)
-      setErrorMessage('Não foi possível restaurar a foto padrão. Tente novamente.')
+      console.error('Could not change the profile photo preference', error)
+      setErrorMessage('Não foi possível alterar a foto de perfil. Tente novamente.')
     } finally {
       setSubmitting(false)
-      setResettingAvatar(false)
+      setChangingAvatarPreference(false)
     }
   }
 
@@ -369,15 +359,40 @@ export default function AccountPanel() {
           <div className="account-signed-in">
             <ProfileAvatar
               className="account-user-avatar"
-              imageUrl={profileImageUrl || getAccountAvatar(user)}
+              imageUrl={profileImageUrl}
             />
             <div className="account-identity">
               <strong>
                 {[firstName, lastName].filter(Boolean).join(' ') || 'Sua conta'}
               </strong>
               <span>{user.email}</span>
+            </div>
+            <button
+              className="button button-outline"
+              type="button"
+              onClick={signOut}
+              disabled={submitting || uploadingAvatar}
+            >
+              {submitting && !uploadingAvatar && !changingAvatarPreference
+                ? 'Saindo…'
+                : 'Sair da conta'}
+            </button>
+          </div>
+          <div className="account-avatar-settings">
+            <div className="account-avatar-description">
+              <strong>Foto de perfil</strong>
+              <span>
+                {customAvatarUrl
+                  ? useDefaultAvatar
+                    ? 'A foto personalizada está salva e pode ser reativada.'
+                    : 'Sua foto personalizada está ativa.'
+                  : 'Você está usando a foto padrão da conta.'}
+              </span>
+              <small>JPG, PNG ou WEBP; até 5 MB.</small>
+            </div>
+            <div className="account-avatar-actions">
               <label className="button button-outline account-avatar-picker">
-                {uploadingAvatar ? 'Enviando foto…' : 'Trocar foto'}
+                {uploadingAvatar ? 'Enviando foto…' : 'Escolher foto'}
                 <input
                   className="sr-only"
                   type="file"
@@ -387,31 +402,21 @@ export default function AccountPanel() {
                   onChange={uploadAvatar}
                 />
               </label>
-              {getOwnedAvatarPath(
-                profileImageUrl || getAccountAvatar(user),
-                user.id,
-              ) ? (
+              {customAvatarUrl ? (
                 <button
-                  className="button button-quiet account-avatar-reset"
+                  className="button button-quiet account-avatar-toggle"
                   type="button"
-                  onClick={resetAvatar}
+                  onClick={toggleAvatarPreference}
                   disabled={submitting}
                 >
-                  {resettingAvatar ? 'Restaurando…' : 'Usar foto padrão da conta'}
+                  {changingAvatarPreference
+                    ? 'Atualizando…'
+                    : useDefaultAvatar
+                      ? 'Usar foto personalizada'
+                      : 'Usar foto padrão'}
                 </button>
               ) : null}
-              <small className="account-avatar-hint">
-                JPG, PNG ou WEBP; até 5 MB.
-              </small>
             </div>
-            <button
-              className="button button-outline"
-              type="button"
-              onClick={signOut}
-              disabled={submitting || uploadingAvatar}
-            >
-              {submitting && !uploadingAvatar ? 'Saindo…' : 'Sair da conta'}
-            </button>
           </div>
           <form
             className="account-form account-name-form"

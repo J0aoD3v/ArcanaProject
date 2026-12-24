@@ -342,10 +342,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-identity { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
 .account-identity strong { color: #285d78; font-family: Manrope, sans-serif; font-size: 14px; }
 .account-identity span { overflow-wrap: anywhere; color: #718b99; font-size: 11px; }
-.account-avatar-picker { position: relative; justify-self: start; min-height: 31px; padding: 0 10px; font-size: 10px; }
+.account-avatar-settings { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 15px; background: rgb(255 255 255 / 35%); }
+.account-avatar-description { display: grid; min-width: 0; gap: 5px; }
+.account-avatar-description strong { color: var(--ink); font-family: Manrope, sans-serif; font-size: 12px; }
+.account-avatar-description span { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.account-avatar-description small { color: #8299a5; font-size: 9px; }
+.account-avatar-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.account-avatar-picker { position: relative; display: inline-flex; min-height: 34px; align-items: center; justify-self: start; padding: 0 12px; font-size: 10px; }
 .account-avatar-picker:focus-within { outline: 3px solid rgb(48 156 203 / 60%); outline-offset: 3px; }
-.account-avatar-reset { justify-self: start; padding: 0; font-size: 10px; }
-.account-avatar-hint { color: #8299a5; font-size: 9px; }
+.account-avatar-toggle { min-height: 34px; padding: 0 12px; font-size: 10px; }
 .account-loading { display: flex; align-items: center; gap: 14px; min-height: 46px; }
 .account-loading-avatar { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%; }
 .account-loading-copy { display: grid; gap: 8px; width: min(250px, 70%); }
@@ -535,6 +540,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-info { padding: 17px; }
   .profile-intro { gap: 13px; padding: 18px; }
   .account-name-fields { grid-template-columns: 1fr; }
+  .account-avatar-settings { align-items: stretch; flex-direction: column; gap: 13px; padding: 14px; }
+  .account-avatar-actions { justify-content: flex-start; }
   .profile-avatar { width: 46px; height: 46px; }
   .profile-intro h2 { font-size: 19px; }
   .profile-intro p:last-child { font-size: 10px; }
@@ -835,8 +842,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 :root.dark-theme .account-identity span,
-:root.dark-theme .account-avatar-hint {
+:root.dark-theme .account-avatar-description span,
+:root.dark-theme .account-avatar-description small {
   color: #a7bbc6;
+}
+
+:root.dark-theme .account-avatar-settings {
+  border-color: #3b5868;
+  background: rgb(27 45 58 / 78%);
+}
+
+:root.dark-theme .account-avatar-description strong {
+  color: #dbeaf0;
 }
 
 :root.dark-theme .skeleton-block,

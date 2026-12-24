@@ -19,8 +19,14 @@ function getProviderAvatar(user) {
 
 export function ProfileAvatarProvider({ children }) {
   const supabase = useMemo(() => createClient(), [])
-  const [imageUrl, setImageUrl] = useState('')
+  const [providerAvatarUrl, setProviderAvatarUrl] = useState('')
+  const [customAvatarUrl, setCustomAvatarUrl] = useState('')
+  const [useDefaultAvatar, setUseDefaultAvatar] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+
+  const imageUrl = useDefaultAvatar
+    ? providerAvatarUrl
+    : customAvatarUrl || providerAvatarUrl
 
   useEffect(() => {
     let active = true
@@ -28,23 +34,30 @@ export function ProfileAvatarProvider({ children }) {
     async function loadAvatar(user) {
       const providerAvatar = getProviderAvatar(user)
       if (active) {
-        setImageUrl(providerAvatar)
+        setProviderAvatarUrl(providerAvatar)
         setIsLoading(Boolean(user))
       }
       if (!user) {
-        if (active) setIsLoading(false)
+        if (active) {
+          setCustomAvatarUrl('')
+          setUseDefaultAvatar(false)
+          setIsLoading(false)
+        }
         return
       }
 
       try {
         const { data, error } = await supabase
           .from('profiles')
-          .select('avatar_url')
+          .select('avatar_url, use_default_avatar')
           .eq('id', user.id)
           .maybeSingle()
 
         if (error) throw error
-        if (active) setImageUrl(data?.avatar_url || providerAvatar)
+        if (active) {
+          setCustomAvatarUrl(data?.avatar_url || '')
+          setUseDefaultAvatar(Boolean(data?.use_default_avatar))
+        }
       } catch (error) {
         console.error('Could not load the saved profile photo', error)
       } finally {
@@ -65,7 +78,9 @@ export function ProfileAvatarProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null
-      setImageUrl(getProviderAvatar(user))
+      setProviderAvatarUrl(getProviderAvatar(user))
+      setCustomAvatarUrl('')
+      setUseDefaultAvatar(false)
       setIsLoading(Boolean(user))
       window.setTimeout(() => {
         if (active) void loadAvatar(user)
@@ -79,7 +94,16 @@ export function ProfileAvatarProvider({ children }) {
   }, [supabase])
 
   return (
-    <ProfileAvatarContext.Provider value={{ imageUrl, setImageUrl, isLoading }}>
+    <ProfileAvatarContext.Provider
+      value={{
+        imageUrl,
+        customAvatarUrl,
+        setCustomAvatarUrl,
+        useDefaultAvatar,
+        setUseDefaultAvatar,
+        isLoading,
+      }}
+    >
       {children}
     </ProfileAvatarContext.Provider>
   )
