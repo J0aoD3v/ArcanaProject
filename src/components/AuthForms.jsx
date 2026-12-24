@@ -110,12 +110,17 @@ export function SignupForm() {
       const callback = new URL('/auth/confirm', window.location.origin)
       callback.searchParams.set('next', '/')
       const supabase = createClient()
-      const name = String(form.get('name') ?? '').trim()
+      const firstName = String(form.get('firstName') ?? '').trim()
+      const lastName = String(form.get('lastName') ?? '').trim()
       const { data, error: authError } = await supabase.auth.signUp({
         email: String(form.get('email') ?? '').trim(),
         password,
         options: {
-          data: { full_name: name },
+          data: {
+            given_name: firstName,
+            family_name: lastName,
+            full_name: `${firstName} ${lastName}`,
+          },
           emailRedirectTo: callback.toString(),
         },
       })
@@ -154,11 +159,21 @@ export function SignupForm() {
   return (
     <form className="account-form" onSubmit={onSubmit}>
       <label className="account-field">
-        <span>Nome da conta</span>
+        <span>Nome</span>
         <input
-          name="name"
+          name="firstName"
           type="text"
-          autoComplete="name"
+          autoComplete="given-name"
+          maxLength={80}
+          required
+        />
+      </label>
+      <label className="account-field">
+        <span>Sobrenome</span>
+        <input
+          name="lastName"
+          type="text"
+          autoComplete="family-name"
           maxLength={80}
           required
         />

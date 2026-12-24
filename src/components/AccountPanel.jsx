@@ -6,13 +6,23 @@ import { createClient } from '@/utils/supabase/client'
 import GoogleLoginButton from './GoogleLoginButton.jsx'
 import ProfileAvatar from './ProfileAvatar.jsx'
 
-function getAccountName(user) {
+function getAccountNames(user) {
   const metadata = user?.user_metadata ?? {}
-  const name = [metadata.full_name, metadata.name, metadata.display_name].find(
+  const firstName = [metadata.given_name, metadata.first_name].find(
     (value) => typeof value === 'string' && value.trim(),
   )
+  const lastName = [metadata.family_name, metadata.last_name].find(
+    (value) => typeof value === 'string' && value.trim(),
+  )
+  const fullName = [metadata.full_name, metadata.name, metadata.display_name].find(
+    (value) => typeof value === 'string' && value.trim(),
+  )
+  const [fullFirstName = '', ...fullLastNames] = fullName?.trim().split(/\s+/) ?? []
 
-  return name?.trim() || user?.email?.split('@')[0] || 'Sua conta'
+  return {
+    firstName: firstName?.trim() || fullFirstName || user?.email?.split('@')[0] || '',
+    lastName: lastName?.trim() || fullLastNames.join(' '),
+  }
 }
 
 function getAccountAvatar(user) {
@@ -26,12 +36,19 @@ export default function AccountPanel() {
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [mode, setMode] = useState('login')
-  const [name, setName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+
+  useEffect(() => {
+    const accountNames = getAccountNames(user)
+    setFirstName(accountNames.firstName)
+    setLastName(accountNames.lastName)
+  }, [user])
 
   useEffect(() => {
     let active = true
@@ -74,7 +91,11 @@ export default function AccountPanel() {
           email: email.trim(),
           password,
           options: {
-            data: { full_name: name.trim() },
+            data: {
+              given_name: firstName.trim(),
+              family_name: lastName.trim(),
+              full_name: `${firstName.trim()} ${lastName.trim()}`,
+            },
             emailRedirectTo: callback.toString(),
           },
         })
@@ -97,7 +118,8 @@ export default function AccountPanel() {
             'Quase lá! Se for necessária a confirmação, confira o link enviado ao seu e-mail. Se não encontrar, verifique a caixa de spam — nossos e-mails podem parar lá.',
           )
         }
-        setName('')
+        setFirstName('')
+        setLastName('')
         setPassword('')
         return
       }
@@ -118,6 +140,34 @@ export default function AccountPanel() {
           ? 'Não foi possível criar sua conta. Confira os dados e tente novamente.'
           : 'E-mail ou senha incorretos. Confira os dados e tente novamente.',
       )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function saveAccountName(event) {
+    event.preventDefault()
+    setSubmitting(true)
+    setMessage('')
+    setErrorMessage('')
+
+    try {
+      const trimmedFirstName = firstName.trim()
+      const trimmedLastName = lastName.trim()
+      const { data, error } = await supabase.auth.updateUser({
+        data: {
+          given_name: trimmedFirstName,
+          family_name: trimmedLastName,
+          full_name: `${trimmedFirstName} ${trimmedLastName}`,
+        },
+      })
+
+      if (error) throw error
+      setUser(data.user)
+      setMessage('Nome atualizado.')
+    } catch (error) {
+      console.error('Could not update account name', error)
+      setErrorMessage('Não foi possível salvar seu nome. Tente novamente.')
     } finally {
       setSubmitting(false)
     }
@@ -162,24 +212,69 @@ export default function AccountPanel() {
       {checkingSession ? (
         <p className="account-status" role="status">Verificando sua sessão…</p>
       ) : user ? (
-        <div className="account-signed-in">
-          <ProfileAvatar
-            className="account-user-avatar"
-            imageUrl={getAccountAvatar(user)}
-          />
-          <div className="account-identity">
-            <strong>{getAccountName(user)}</strong>
-            <span>{user.email}</span>
+        <>
+          <div className="account-signed-in">
+            <ProfileAvatar
+              className="account-user-avatar"
+              imageUrl={getAccountAvatar(user)}
+            />
+            <div className="account-identity">
+              <strong>
+                {[firstName, lastName].filter(Boolean).join(' ') || 'Sua conta'}
+              </strong>
+              <span>{user.email}</span>
+            </div>
+            <button
+              className="button button-outline"
+              type="button"
+              onClick={signOut}
+              disabled={submitting}
+            >
+              {submitting ? 'Saindo…' : 'Sair da conta'}
+            </button>
           </div>
-          <button
-            className="button button-outline"
-            type="button"
-            onClick={signOut}
-            disabled={submitting}
+          <form
+            className="account-form account-name-form"
+            onSubmit={saveAccountName}
           >
-            {submitting ? 'Saindo…' : 'Sair da conta'}
-          </button>
-        </div>
+            <p className="account-status">
+              Edite o nome e o sobrenome exibidos na sua conta.
+            </p>
+            <div className="account-name-fields">
+              <label className="account-field">
+                <span>Nome</span>
+                <input
+                  type="text"
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                  maxLength={80}
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                />
+              </label>
+              <label className="account-field">
+                <span>Sobrenome</span>
+                <input
+                  type="text"
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                  maxLength={80}
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                />
+              </label>
+            </div>
+            <button
+              className="button button-primary account-submit"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting ? 'Salvando…' : 'Salvar nome'}
+            </button>
+          </form>
+        </>
       ) : (
         <>
           <div className="auth-tabs" role="tablist" aria-label="Tipo de acesso">
@@ -215,18 +310,32 @@ export default function AccountPanel() {
           >
             <form className="account-form" onSubmit={submitCredentials}>
               {mode === 'signup' && (
-                <label className="account-field">
-                  <span>Nome da conta</span>
-                  <input
-                    type="text"
-                    name="name"
-                    autoComplete="name"
-                    required
-                    maxLength={80}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                  />
-                </label>
+                <>
+                  <label className="account-field">
+                    <span>Nome</span>
+                    <input
+                      type="text"
+                      name="firstName"
+                      autoComplete="given-name"
+                      required
+                      maxLength={80}
+                      value={firstName}
+                      onChange={(event) => setFirstName(event.target.value)}
+                    />
+                  </label>
+                  <label className="account-field">
+                    <span>Sobrenome</span>
+                    <input
+                      type="text"
+                      name="lastName"
+                      autoComplete="family-name"
+                      required
+                      maxLength={80}
+                      value={lastName}
+                      onChange={(event) => setLastName(event.target.value)}
+                    />
+                  </label>
+                </>
               )}
               <label className="account-field">
                 <span>Email</span>

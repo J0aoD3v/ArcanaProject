@@ -330,6 +330,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-identity { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
 .account-identity strong { color: #285d78; font-family: Manrope, sans-serif; font-size: 14px; }
 .account-identity span { overflow-wrap: anywhere; color: #718b99; font-size: 11px; }
+.account-name-form { padding-top: 15px; border-top: 1px solid var(--line); }
+.account-name-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .account-signed-in p, .account-status { margin: 0; color: #587789; font-size: 11px; line-height: 1.6; }
 .account-error { margin: 0; color: #a34963; font-size: 11px; line-height: 1.6; }
 .switch { position: relative; display: inline-flex; width: 40px; height: 23px; flex: 0 0 auto; cursor: pointer; }
@@ -509,6 +511,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-columns { grid-template-columns: 1fr; gap: 9px; }
   .detail-info { padding: 17px; }
   .profile-intro { gap: 13px; padding: 18px; }
+  .account-name-fields { grid-template-columns: 1fr; }
   .profile-avatar { width: 46px; height: 46px; }
   .profile-intro h2 { font-size: 19px; }
   .profile-intro p:last-child { font-size: 10px; }
