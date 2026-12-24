@@ -68,6 +68,7 @@ export default function AccountPanel() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [resettingAvatar, setResettingAvatar] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -268,6 +269,51 @@ export default function AccountPanel() {
     }
   }
 
+  async function resetAvatar() {
+    if (!user) return
+
+    const storage = supabase.storage.from('arcana-avatars')
+    const previousPath = getOwnedAvatarPath(
+      profileImageUrl || getAccountAvatar(user),
+      user.id,
+    )
+    if (!previousPath) return
+
+    setSubmitting(true)
+    setResettingAvatar(true)
+    setMessage('')
+    setErrorMessage('')
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(
+          { id: user.id, avatar_url: null },
+          { onConflict: 'id' },
+        )
+        .select('id')
+        .single()
+      if (error) throw error
+
+      setProfileImageUrl(getAccountAvatar(user) || '')
+      setMessage('Foto padrão da conta restaurada.')
+
+      const { error: removeError } = await storage.remove([previousPath])
+      if (removeError) {
+        console.error('Could not remove the custom profile photo', removeError)
+        setMessage(
+          'Foto padrão restaurada. Não foi possível remover a foto personalizada anterior.',
+        )
+      }
+    } catch (error) {
+      console.error('Could not restore the default profile photo', error)
+      setErrorMessage('Não foi possível restaurar a foto padrão. Tente novamente.')
+    } finally {
+      setSubmitting(false)
+      setResettingAvatar(false)
+    }
+  }
+
   async function signOut() {
     setSubmitting(true)
     setMessage('')
@@ -295,7 +341,11 @@ export default function AccountPanel() {
   }
 
   return (
-    <section className="account-panel glass-panel" aria-labelledby="account-title">
+    <section
+      className="account-panel glass-panel"
+      aria-labelledby="account-title"
+      aria-busy={checkingSession}
+    >
       <div className="account-heading">
         <div>
           <p className="eyebrow">CONTA</p>
@@ -305,7 +355,15 @@ export default function AccountPanel() {
       </div>
 
       {checkingSession ? (
-        <p className="account-status" role="status">Verificando sua sessão…</p>
+        <div className="account-loading" role="status">
+          <span className="sr-only">Carregando dados da conta…</span>
+          <span className="account-loading-avatar skeleton-block" />
+          <div className="account-loading-copy">
+            <span className="account-loading-name skeleton-block" />
+            <span className="account-loading-detail skeleton-block" />
+            <span className="account-loading-action skeleton-block" />
+          </div>
+        </div>
       ) : user ? (
         <>
           <div className="account-signed-in">
@@ -329,6 +387,19 @@ export default function AccountPanel() {
                   onChange={uploadAvatar}
                 />
               </label>
+              {getOwnedAvatarPath(
+                profileImageUrl || getAccountAvatar(user),
+                user.id,
+              ) ? (
+                <button
+                  className="button button-quiet account-avatar-reset"
+                  type="button"
+                  onClick={resetAvatar}
+                  disabled={submitting}
+                >
+                  {resettingAvatar ? 'Restaurando…' : 'Usar foto padrão da conta'}
+                </button>
+              ) : null}
               <small className="account-avatar-hint">
                 JPG, PNG ou WEBP; até 5 MB.
               </small>

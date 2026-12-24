@@ -20,14 +20,21 @@ function getProviderAvatar(user) {
 export function ProfileAvatarProvider({ children }) {
   const supabase = useMemo(() => createClient(), [])
   const [imageUrl, setImageUrl] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let active = true
 
     async function loadAvatar(user) {
       const providerAvatar = getProviderAvatar(user)
-      if (active) setImageUrl(providerAvatar)
-      if (!user) return
+      if (active) {
+        setImageUrl(providerAvatar)
+        setIsLoading(Boolean(user))
+      }
+      if (!user) {
+        if (active) setIsLoading(false)
+        return
+      }
 
       try {
         const { data, error } = await supabase
@@ -40,12 +47,15 @@ export function ProfileAvatarProvider({ children }) {
         if (active) setImageUrl(data?.avatar_url || providerAvatar)
       } catch (error) {
         console.error('Could not load the saved profile photo', error)
+      } finally {
+        if (active) setIsLoading(false)
       }
     }
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) {
         console.error('Could not read the current session for the profile photo', error)
+        if (active) setIsLoading(false)
         return
       }
       void loadAvatar(data.session?.user ?? null)
@@ -56,6 +66,7 @@ export function ProfileAvatarProvider({ children }) {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null
       setImageUrl(getProviderAvatar(user))
+      setIsLoading(Boolean(user))
       window.setTimeout(() => {
         if (active) void loadAvatar(user)
       }, 0)
@@ -68,7 +79,7 @@ export function ProfileAvatarProvider({ children }) {
   }, [supabase])
 
   return (
-    <ProfileAvatarContext.Provider value={{ imageUrl, setImageUrl }}>
+    <ProfileAvatarContext.Provider value={{ imageUrl, setImageUrl, isLoading }}>
       {children}
     </ProfileAvatarContext.Provider>
   )
@@ -83,20 +94,31 @@ export function useProfileAvatar() {
 }
 
 export default function ProfileAvatar({ className, imageUrl }) {
-  const { imageUrl: savedImageUrl } = useProfileAvatar()
+  const {
+    imageUrl: savedImageUrl,
+    isLoading: isAvatarLoading,
+  } = useProfileAvatar()
   const resolvedImageUrl = imageUrl || savedImageUrl
   const [failedImageUrl, setFailedImageUrl] = useState('')
+  const [loadedImageUrl, setLoadedImageUrl] = useState('')
+  const imageIsAvailable =
+    resolvedImageUrl && failedImageUrl !== resolvedImageUrl
+  const showSkeleton =
+    isAvatarLoading || (imageIsAvailable && loadedImageUrl !== resolvedImageUrl)
 
   return (
     <span className={className} aria-hidden="true">
-      {resolvedImageUrl && failedImageUrl !== resolvedImageUrl ? (
+      {imageIsAvailable ? (
         <img
-          className="profile-avatar-image"
+          className={`profile-avatar-image${loadedImageUrl !== resolvedImageUrl ? ' is-loading' : ''}`}
           src={resolvedImageUrl}
           alt=""
+          onLoad={() => setLoadedImageUrl(resolvedImageUrl)}
           onError={() => setFailedImageUrl(resolvedImageUrl)}
         />
-      ) : (
+      ) : null}
+      {showSkeleton ? <span className="avatar-skeleton" /> : null}
+      {!showSkeleton && !imageIsAvailable ? (
         <svg
           className="profile-avatar-icon"
           viewBox="0 0 24 24"
@@ -109,7 +131,7 @@ export default function ProfileAvatar({ className, imageUrl }) {
             fill="currentColor"
           />
         </svg>
-      )}
+      ) : null}
     </span>
   )
 }
