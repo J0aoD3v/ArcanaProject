@@ -67,8 +67,8 @@ function ShellContent({ children }) {
   }
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar${mobileMenuOpen ? ' mobile-open' : ''}`}>
+    <div className="app-shell" suppressHydrationWarning>
+      <aside className={`sidebar${mobileMenuOpen ? ' mobile-open' : ''}`} suppressHydrationWarning>
         <Link className="brand-lockup" href="/" aria-label="Arcana, início" onClick={closeMobileMenu}>
           <span className="brand-mark" aria-hidden="true"><span>✦</span></span>
           <span className="brand-name">ARCANA<small>EXPLORE THE UNKNOWN</small></span>
@@ -121,7 +121,7 @@ function ShellContent({ children }) {
 
       {mobileMenuOpen && <div className="mobile-backdrop" onClick={closeMobileMenu} />}
 
-      <main className="main-shell">
+      <main className="main-shell" suppressHydrationWarning>
         <header className="topbar">
           <button
             className="mobile-menu-button"
@@ -132,7 +132,7 @@ function ShellContent({ children }) {
           >
             <span /><span />
           </button>
-          <div className="breadcrumb">
+          <div className="breadcrumb" suppressHydrationWarning>
             <Link className="breadcrumb-home" href="/" aria-label="Ir para a página inicial">ARCANA</Link>
             <span className="breadcrumb-separator">/</span>
             <span>{getPageLabel(pathname)}</span>
@@ -157,8 +157,8 @@ function ShellContent({ children }) {
           </Link>
         </header>
 
-        <div className="content-scroll">
-          <div className="page-fade" key={pathname}>{children}</div>
+        <div className="content-scroll" suppressHydrationWarning>
+          <div className="page-fade" key={pathname} suppressHydrationWarning>{children}</div>
           <footer className="app-footer">
             <Link href="/">ARCANA</Link>
             <span>Um universo de experiências simbólicas.</span>

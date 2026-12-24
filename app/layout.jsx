@@ -17,7 +17,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body suppressHydrationWarning>
+      <body suppressHydrationWarning suppressContentEditableWarning>
         <Script id="filter-extension-hydration-noise" strategy="beforeInteractive">
           {`
             (() => {
