@@ -31,6 +31,11 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
 4. Execute a migração `supabase/migrations/20261223183512_arcana_backend_v1.sql` no SQL Editor do projeto Supabase.
 5. As rotas REST ficam disponíveis em `/api/v1/`.
 
+> Organização de código (Clean Code):
+> - libs “server-only” vivem em `src/server/**`
+> - rotas/backend vivem em `app/api/**`
+> - frontend/páginas vivem em `app/**` e componentes client em `src/components/**`.
+
 ## Rotas
 
 | Rota | Conteúdo |

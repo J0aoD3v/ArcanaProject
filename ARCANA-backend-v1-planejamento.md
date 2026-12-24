@@ -175,10 +175,13 @@ Exemplo de organização de pastas:
 - `src/app/api/v1/daily_reflections/route.ts` (listar)
 - `src/app/api/v1/daily_reflections/[date]/route.ts` (PUT/GET opcional)
 
-Módulos auxiliares (sugestão):
-- `src/lib/supabase/server.ts` (client com cookies)
-- `src/lib/validation/*` (Zod schemas)
-- `src/lib/errors.ts` (mapear erros Supabase → HTTP)
+Módulos auxiliares (sugestão, server-only):
+- `src/server/api.js` (erros HTTP, `authenticatedClient`, `parseJson`, paginação)
+- `src/server/domain.js` (algoritmos determinísticos e cálculo/persistência de domínio)
+- `src/server/validation/backend.js` (Zod schemas)
+- `src/server/supabase/server.js` (Supabase server client com cookies)
+
+> Observação: `src/lib/*` pode conter re-exports “legados” para manter compatibilidade; para mudanças novas, prefira sempre `src/server/*`.
 
 ---
 

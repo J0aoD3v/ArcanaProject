@@ -9,13 +9,7 @@ import ProfileAvatar, {
   ProfileAvatarProvider,
   useProfileAvatar,
 } from './ProfileAvatar.jsx'
-
-const navigation = [
-  { label: 'Início', path: '/', icon: '⌂' },
-  { label: 'Explorar', path: '/explorar', icon: '⌕' },
-  { label: 'Favoritos', path: '/favoritos', icon: '♡' },
-  { label: 'Minha jornada', path: '/minha-jornada', icon: '◌' },
-]
+import Sidebar from './Layout/Sidebar.jsx'
 
 const pageLabels = {
   home: 'BIBLIOTECA DE POSSIBILIDADES',
@@ -49,7 +43,7 @@ function getPageLabel(pathname) {
 function ShellContent({ children }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { favorites, setExploreQuery } = useLibrary()
+  const { setExploreQuery } = useLibrary()
   const { imageUrl: profileImageUrl } = useProfileAvatar()
   const [searchInput, setSearchInput] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -67,61 +61,15 @@ function ShellContent({ children }) {
   }
 
   return (
-    <div className="app-shell" suppressHydrationWarning>
-      <aside className={`sidebar${mobileMenuOpen ? ' mobile-open' : ''}`} suppressHydrationWarning>
-        <Link className="brand-lockup" href="/" aria-label="Arcana, início" onClick={closeMobileMenu}>
-          <span className="brand-mark" aria-hidden="true"><span>✦</span></span>
-          <span className="brand-name">ARCANA<small>EXPLORE THE UNKNOWN</small></span>
-        </Link>
-
-        <div className="side-section">
-          <p className="side-label">MENU PRINCIPAL</p>
-          <nav className="primary-nav" aria-label="Navegação principal">
-            {navigation.map((item) => (
-              <Link
-                key={item.path}
-                href={item.path}
-                className={`nav-link${pathname === item.path ? ' is-active' : ''}`}
-                onClick={closeMobileMenu}
-              >
-                <span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}
-                {item.path === '/favoritos' && favorites.length > 0 && (
-                  <span className="nav-count">{favorites.length}</span>
-                )}
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        <div className="side-section category-nav">
-          <p className="side-label">COLEÇÕES</p>
-          <Link className="nav-link category-nav-link" href="/categoria/tarot" onClick={closeMobileMenu}><span className="nav-dot dot-blue" />Tarô</Link>
-          <Link className="nav-link category-nav-link" href="/categoria/astrologia" onClick={closeMobileMenu}><span className="nav-dot dot-cyan" />Astrologia</Link>
-          <Link className="nav-link category-nav-link" href="/categoria/oraculos" onClick={closeMobileMenu}><span className="nav-dot dot-violet" />Oráculos</Link>
-          <Link className="nav-link category-nav-link" href="/categoria/numerologia" onClick={closeMobileMenu}><span className="nav-dot dot-mint" />Numerologia</Link>
-          <Link className="nav-link category-nav-link" href="/categoria/reflexao" onClick={closeMobileMenu}><span className="nav-dot dot-aqua" />Reflexão</Link>
-        </div>
-
-        <div className="sidebar-bottom">
-          <div className="sidebar-promo">
-            <span aria-hidden="true">✧</span>
-            <p>O universo é vasto.<br /><strong>Explore no seu tempo.</strong></p>
-            <Link href="/explorar" onClick={closeMobileMenu}>Descobrir <span aria-hidden="true">↗</span></Link>
-          </div>
-          <Link className="profile-link" href="/perfil" onClick={closeMobileMenu}>
-            <ProfileAvatar
-              className="profile-avatar-small"
-              imageUrl={profileImageUrl}
-            />
-            <span>Seu espaço<small>Preferências locais</small></span>
-            <span className="profile-arrow" aria-hidden="true">⌄</span>
-          </Link>
-        </div>
-      </aside>
+    <div className="app-shell">
+      <Sidebar
+        mobileMenuOpen={mobileMenuOpen}
+        closeMobileMenu={closeMobileMenu}
+      />
 
       {mobileMenuOpen && <div className="mobile-backdrop" onClick={closeMobileMenu} />}
 
-      <main className="main-shell" suppressHydrationWarning>
+      <main className="main-shell">
         <header className="topbar">
           <button
             className="mobile-menu-button"
@@ -132,7 +80,7 @@ function ShellContent({ children }) {
           >
             <span /><span />
           </button>
-          <div className="breadcrumb" suppressHydrationWarning>
+          <div className="breadcrumb">
             <Link className="breadcrumb-home" href="/" aria-label="Ir para a página inicial">ARCANA</Link>
             <span className="breadcrumb-separator">/</span>
             <span>{getPageLabel(pathname)}</span>
@@ -157,8 +105,8 @@ function ShellContent({ children }) {
           </Link>
         </header>
 
-        <div className="content-scroll" suppressHydrationWarning>
-          <div className="page-fade" key={pathname} suppressHydrationWarning>{children}</div>
+        <div className="content-scroll">
+          <div className="page-fade" key={pathname}>{children}</div>
           <footer className="app-footer">
             <Link href="/">ARCANA</Link>
             <span>Um universo de experiências simbólicas.</span>

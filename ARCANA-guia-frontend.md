@@ -66,4 +66,4 @@ O vídeo da página inicial é local, silencioso e repetido em loop. O popup Sou
 - Manter estados vazios, mensagens e controles acessíveis.
 - Evitar métricas inventadas e promessas de resultados.
 - Executar `npm test` e `npm run build` antes de publicar.
-- Consultar [o rascunho do backend](./ARCANA-backend-rascunho.md) antes de iniciar integrações de dados ou IA.
+- Consultar [o planejamento do backend v1](./ARCANA-backend-v1-planejamento.md) antes de iniciar integrações de dados ou IA.
