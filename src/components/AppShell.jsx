@@ -43,7 +43,7 @@ function getPageLabel(pathname) {
 function ShellContent({ children }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { setExploreQuery } = useLibrary()
+  const { setExploreQuery, setTheme, theme } = useLibrary()
   const { imageUrl: profileImageUrl } = useProfileAvatar()
   const [searchInput, setSearchInput] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -97,6 +97,15 @@ function ShellContent({ children }) {
             />
             <kbd>↵</kbd>
           </form>
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☼' : '☾'}</span>
+          </button>
           <Link className="top-profile" href="/perfil" aria-label="Abrir preferências">
             <ProfileAvatar
               className="top-profile-avatar"

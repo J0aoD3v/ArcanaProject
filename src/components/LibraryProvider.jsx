@@ -27,6 +27,7 @@ export function LibraryProvider({ children }) {
   const [history, setHistory] = useState([])
   const [reduceMotion, setReduceMotion] = useState(false)
   const [compactCards, setCompactCards] = useState(false)
+  const [theme, setTheme] = useState('light')
   const [exploreQuery, setExploreQuery] = useState('')
   const [hydrated, setHydrated] = useState(false)
 
@@ -35,6 +36,7 @@ export function LibraryProvider({ children }) {
     setHistory(readStoredValue('arcana:history', []))
     setReduceMotion(readStoredValue('arcana:reduce-motion', false))
     setCompactCards(readStoredValue('arcana:compact-cards', false))
+    setTheme(readStoredValue('arcana:theme', 'light') === 'dark' ? 'dark' : 'light')
     setHydrated(true)
   }, [])
 
@@ -44,11 +46,16 @@ export function LibraryProvider({ children }) {
     persist('arcana:history', history)
     persist('arcana:reduce-motion', reduceMotion)
     persist('arcana:compact-cards', compactCards)
-  }, [compactCards, favorites, history, hydrated, reduceMotion])
+    persist('arcana:theme', theme)
+  }, [compactCards, favorites, history, hydrated, reduceMotion, theme])
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
   }, [reduceMotion])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark-theme', theme === 'dark')
+  }, [theme])
 
   const toggleFavorite = useCallback((id) => {
     setFavorites((current) => (
@@ -72,10 +79,12 @@ export function LibraryProvider({ children }) {
     history,
     reduceMotion,
     compactCards,
+    theme,
     exploreQuery,
     setExploreQuery,
     setReduceMotion,
     setCompactCards,
+    setTheme,
     toggleFavorite,
     addToHistory,
     clearLibrary,
@@ -87,6 +96,8 @@ export function LibraryProvider({ children }) {
     favorites,
     history,
     reduceMotion,
+    setTheme,
+    theme,
     toggleFavorite,
   ])
 
