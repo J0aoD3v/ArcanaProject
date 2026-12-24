@@ -4,12 +4,29 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import GoogleLoginButton from './GoogleLoginButton.jsx'
+import ProfileAvatar from './ProfileAvatar.jsx'
+
+function getAccountName(user) {
+  const metadata = user?.user_metadata ?? {}
+  const name = [metadata.full_name, metadata.name, metadata.display_name].find(
+    (value) => typeof value === 'string' && value.trim(),
+  )
+
+  return name?.trim() || user?.email?.split('@')[0] || 'Sua conta'
+}
+
+function getAccountAvatar(user) {
+  const metadata = user?.user_metadata ?? {}
+  const imageUrl = metadata.avatar_url ?? metadata.picture
+  return typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl : undefined
+}
 
 export default function AccountPanel() {
   const supabase = useMemo(() => createClient(), [])
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [mode, setMode] = useState('login')
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -56,19 +73,31 @@ export default function AccountPanel() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: callback.toString() },
+          options: {
+            data: { full_name: name.trim() },
+            emailRedirectTo: callback.toString(),
+          },
         })
 
         if (error) throw error
+
+        if (data.user?.identities?.length === 0) {
+          setMessage(
+            'Este e-mail já tem conta no Arcana. Tenta entrar com Google ou usa "Esqueci minha senha" pra criar uma senha.',
+          )
+          setPassword('')
+          return
+        }
 
         if (data.session) {
           setUser(data.user)
           setMessage('Conta criada e sessão iniciada.')
         } else {
           setMessage(
-            'Cadastro iniciado. Se a confirmação por email estiver ativa, confirme pelo link enviado. Se não chegar, verifique o spam e as configurações de SMTP do Supabase.',
+            'Quase lá! Se for necessária a confirmação, confira o link enviado ao seu e-mail. Se não encontrar, verifique a caixa de spam — nossos e-mails podem parar lá.',
           )
         }
+        setName('')
         setPassword('')
         return
       }
@@ -85,9 +114,9 @@ export default function AccountPanel() {
     } catch (error) {
       console.error('Email and password authentication failed', error)
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível concluir a autenticação.',
+        mode === 'signup'
+          ? 'Não foi possível criar sua conta. Confira os dados e tente novamente.'
+          : 'E-mail ou senha incorretos. Confira os dados e tente novamente.',
       )
     } finally {
       setSubmitting(false)
@@ -107,9 +136,7 @@ export default function AccountPanel() {
     } catch (error) {
       console.error('Could not sign out from Supabase', error)
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível sair da conta.',
+        'Não foi possível sair da conta. Tente novamente.',
       )
     } finally {
       setSubmitting(false)
@@ -136,9 +163,14 @@ export default function AccountPanel() {
         <p className="account-status" role="status">Verificando sua sessão…</p>
       ) : user ? (
         <div className="account-signed-in">
-          <p>
-            Sessão ativa como <strong>{user.email}</strong>
-          </p>
+          <ProfileAvatar
+            className="account-user-avatar"
+            imageUrl={getAccountAvatar(user)}
+          />
+          <div className="account-identity">
+            <strong>{getAccountName(user)}</strong>
+            <span>{user.email}</span>
+          </div>
           <button
             className="button button-outline"
             type="button"
@@ -182,6 +214,20 @@ export default function AccountPanel() {
             aria-labelledby={mode === 'login' ? 'login-tab' : 'signup-tab'}
           >
             <form className="account-form" onSubmit={submitCredentials}>
+              {mode === 'signup' && (
+                <label className="account-field">
+                  <span>Nome da conta</span>
+                  <input
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    maxLength={80}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                </label>
+              )}
               <label className="account-field">
                 <span>Email</span>
                 <input

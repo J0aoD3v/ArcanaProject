@@ -15,7 +15,7 @@ function useAuthFormState() {
 
 function authErrorMessage(error, fallback, context) {
   console.error(context, error)
-  return error instanceof Error ? error.message : fallback
+  return fallback
 }
 
 export function LoginForm() {
@@ -110,13 +110,24 @@ export function SignupForm() {
       const callback = new URL('/auth/confirm', window.location.origin)
       callback.searchParams.set('next', '/')
       const supabase = createClient()
+      const name = String(form.get('name') ?? '').trim()
       const { data, error: authError } = await supabase.auth.signUp({
         email: String(form.get('email') ?? '').trim(),
         password,
-        options: { emailRedirectTo: callback.toString() },
+        options: {
+          data: { full_name: name },
+          emailRedirectTo: callback.toString(),
+        },
       })
 
       if (authError) throw authError
+
+      if (data.user?.identities?.length === 0) {
+        setMessage(
+          'Este e-mail já tem conta no Arcana. Tenta entrar com Google ou usa "Esqueci minha senha" pra criar uma senha.',
+        )
+        return
+      }
 
       if (data.session) {
         router.replace('/')
@@ -125,7 +136,7 @@ export function SignupForm() {
       }
 
       setMessage(
-        'Cadastro iniciado. Se a confirmação por e-mail estiver ativa, confirme pelo link enviado. Se não chegar, verifique o spam e as configurações de SMTP do Supabase.',
+        'Quase lá! Se for necessária a confirmação, confira o link enviado ao seu e-mail. Se não encontrar, verifique a caixa de spam — nossos e-mails podem parar lá.',
       )
     } catch (authError) {
       setError(
@@ -142,6 +153,16 @@ export function SignupForm() {
 
   return (
     <form className="account-form" onSubmit={onSubmit}>
+      <label className="account-field">
+        <span>Nome da conta</span>
+        <input
+          name="name"
+          type="text"
+          autoComplete="name"
+          maxLength={80}
+          required
+        />
+      </label>
       <label className="account-field">
         <span>E-mail</span>
         <input name="email" type="email" autoComplete="email" required />
