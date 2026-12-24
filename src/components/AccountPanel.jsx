@@ -4,7 +4,29 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import GoogleLoginButton from './GoogleLoginButton.jsx'
-import ProfileAvatar from './ProfileAvatar.jsx'
+import ProfileAvatar, { useProfileAvatar } from './ProfileAvatar.jsx'
+
+const avatarExtensions = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+function getOwnedAvatarPath(imageUrl, userId) {
+  if (typeof imageUrl !== 'string') return null
+
+  try {
+    const path = decodeURIComponent(new URL(imageUrl).pathname)
+    const prefix = '/storage/v1/object/public/arcana-avatars/'
+    const avatarPath = path.startsWith(prefix)
+      ? path.slice(prefix.length)
+      : ''
+
+    return avatarPath.startsWith(`${userId}/`) ? avatarPath : null
+  } catch {
+    return null
+  }
+}
 
 function getAccountNames(user) {
   const metadata = user?.user_metadata ?? {}
@@ -33,6 +55,10 @@ function getAccountAvatar(user) {
 
 export default function AccountPanel() {
   const supabase = useMemo(() => createClient(), [])
+  const {
+    imageUrl: profileImageUrl,
+    setImageUrl: setProfileImageUrl,
+  } = useProfileAvatar()
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [mode, setMode] = useState('login')
@@ -41,6 +67,7 @@ export default function AccountPanel() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -173,6 +200,74 @@ export default function AccountPanel() {
     }
   }
 
+  async function uploadAvatar(event) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file || !user) return
+
+    const extension = avatarExtensions[file.type]
+    if (!extension) {
+      setErrorMessage('Escolha uma imagem JPG, PNG ou WEBP.')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage('A imagem deve ter no máximo 5 MB.')
+      return
+    }
+
+    setSubmitting(true)
+    setUploadingAvatar(true)
+    setMessage('')
+    setErrorMessage('')
+
+    const storage = supabase.storage.from('arcana-avatars')
+    const previousPath = getOwnedAvatarPath(
+      profileImageUrl || getAccountAvatar(user),
+      user.id,
+    )
+    const avatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`
+
+    try {
+      const { error: uploadError } = await storage.upload(avatarPath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      })
+      if (uploadError) throw uploadError
+
+      const { data } = storage.getPublicUrl(avatarPath)
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .upsert(
+          { id: user.id, avatar_url: data.publicUrl },
+          { onConflict: 'id' },
+        )
+        .select('id')
+        .single()
+      if (profileError) throw profileError
+
+      setProfileImageUrl(data.publicUrl)
+      setMessage('Foto de perfil atualizada.')
+
+      if (previousPath && previousPath !== avatarPath) {
+        const { error: removeError } = await storage.remove([previousPath])
+        if (removeError) {
+          console.error('Could not remove the previous profile photo', removeError)
+          setMessage(
+            'Foto atualizada. Não foi possível remover a foto anterior.',
+          )
+        }
+      }
+    } catch (error) {
+      console.error('Could not update the profile photo', error)
+      setErrorMessage('Não foi possível atualizar sua foto. Tente novamente.')
+    } finally {
+      setSubmitting(false)
+      setUploadingAvatar(false)
+    }
+  }
+
   async function signOut() {
     setSubmitting(true)
     setMessage('')
@@ -216,21 +311,35 @@ export default function AccountPanel() {
           <div className="account-signed-in">
             <ProfileAvatar
               className="account-user-avatar"
-              imageUrl={getAccountAvatar(user)}
+              imageUrl={profileImageUrl || getAccountAvatar(user)}
             />
             <div className="account-identity">
               <strong>
                 {[firstName, lastName].filter(Boolean).join(' ') || 'Sua conta'}
               </strong>
               <span>{user.email}</span>
+              <label className="button button-outline account-avatar-picker">
+                {uploadingAvatar ? 'Enviando foto…' : 'Trocar foto'}
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Escolher nova foto de perfil"
+                  disabled={submitting}
+                  onChange={uploadAvatar}
+                />
+              </label>
+              <small className="account-avatar-hint">
+                JPG, PNG ou WEBP; até 5 MB.
+              </small>
             </div>
             <button
               className="button button-outline"
               type="button"
               onClick={signOut}
-              disabled={submitting}
+              disabled={submitting || uploadingAvatar}
             >
-              {submitting ? 'Saindo…' : 'Sair da conta'}
+              {submitting && !uploadingAvatar ? 'Saindo…' : 'Sair da conta'}
             </button>
           </div>
           <form

@@ -5,7 +5,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { LibraryProvider, useLibrary } from './LibraryProvider.jsx'
 import SoundCloudPlayer from './SoundCloudPlayer.jsx'
-import ProfileAvatar from './ProfileAvatar.jsx'
+import ProfileAvatar, {
+  ProfileAvatarProvider,
+  useProfileAvatar,
+} from './ProfileAvatar.jsx'
 
 const navigation = [
   { label: 'Início', path: '/', icon: '⌂' },
@@ -47,6 +50,7 @@ function ShellContent({ children }) {
   const pathname = usePathname()
   const router = useRouter()
   const { favorites, setExploreQuery } = useLibrary()
+  const { imageUrl: profileImageUrl } = useProfileAvatar()
   const [searchInput, setSearchInput] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -105,7 +109,10 @@ function ShellContent({ children }) {
             <Link href="/explorar" onClick={closeMobileMenu}>Descobrir <span aria-hidden="true">↗</span></Link>
           </div>
           <Link className="profile-link" href="/perfil" onClick={closeMobileMenu}>
-            <ProfileAvatar className="profile-avatar-small" />
+            <ProfileAvatar
+              className="profile-avatar-small"
+              imageUrl={profileImageUrl}
+            />
             <span>Seu espaço<small>Preferências locais</small></span>
             <span className="profile-arrow" aria-hidden="true">⌄</span>
           </Link>
@@ -143,7 +150,10 @@ function ShellContent({ children }) {
             <kbd>↵</kbd>
           </form>
           <Link className="top-profile" href="/perfil" aria-label="Abrir preferências">
-            <ProfileAvatar className="top-profile-avatar" />
+            <ProfileAvatar
+              className="top-profile-avatar"
+              imageUrl={profileImageUrl}
+            />
           </Link>
         </header>
 
@@ -167,8 +177,10 @@ function ShellContent({ children }) {
 
 export default function AppShell({ children }) {
   return (
-    <LibraryProvider>
-      <ShellContent>{children}</ShellContent>
-    </LibraryProvider>
+    <ProfileAvatarProvider>
+      <LibraryProvider>
+        <ShellContent>{children}</ShellContent>
+      </LibraryProvider>
+    </ProfileAvatarProvider>
   )
 }

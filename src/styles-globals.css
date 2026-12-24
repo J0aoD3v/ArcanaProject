@@ -330,6 +330,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-identity { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
 .account-identity strong { color: #285d78; font-family: Manrope, sans-serif; font-size: 14px; }
 .account-identity span { overflow-wrap: anywhere; color: #718b99; font-size: 11px; }
+.account-avatar-picker { position: relative; justify-self: start; min-height: 31px; padding: 0 10px; font-size: 10px; }
+.account-avatar-picker:focus-within { outline: 3px solid rgb(48 156 203 / 60%); outline-offset: 3px; }
+.account-avatar-hint { color: #8299a5; font-size: 9px; }
 .account-name-form { padding-top: 15px; border-top: 1px solid var(--line); }
 .account-name-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .account-signed-in p, .account-status { margin: 0; color: #587789; font-size: 11px; line-height: 1.6; }
