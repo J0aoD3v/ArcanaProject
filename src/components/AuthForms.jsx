@@ -226,18 +226,19 @@ export function ForgotPasswordForm() {
 
     try {
       const form = new FormData(event.currentTarget)
-      const callback = new URL('/auth/confirm', window.location.origin)
-      callback.searchParams.set('next', '/redefinir-senha')
-      const supabase = createClient()
-      const { error: authError } = await supabase.auth.resetPasswordForEmail(
-        String(form.get('email') ?? '').trim(),
-        { redirectTo: callback.toString() },
-      )
-
-      if (authError) throw authError
+      const response = await fetch('/api/auth/password-recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: String(form.get('email') ?? '').trim(),
+        }),
+      })
+      if (!response.ok) {
+        throw new Error('The password recovery request could not be completed')
+      }
 
       setMessage(
-        'Se houver uma conta com esse e-mail, enviaremos um link para redefinir a senha. Confira também o spam. Se você criou sua conta com Google, pode entrar usando Google — não precisa definir uma senha.',
+        'Se este e-mail puder receber uma redefinição, enviaremos o link. Contas que usam apenas Google devem entrar pelo Google na tela de login. Confira também a caixa de spam.',
       )
     } catch (authError) {
       setError(

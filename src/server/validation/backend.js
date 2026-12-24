@@ -17,6 +17,10 @@ export const accountDeleteSchema = z.object({
   confirmation: z.literal('EXCLUIR'),
 }).strict()
 
+export const passwordRecoverySchema = z.object({
+  email: z.string().trim().email().max(254),
+}).strict()
+
 export const readingCreateSchema = z.object({
   tipo: z.enum(['taro', 'astrologia', 'numerologia', 'oraculo']),
   pergunta: z.string().trim().max(5000).nullable().optional(),
