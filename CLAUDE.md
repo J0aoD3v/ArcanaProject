@@ -4,6 +4,6 @@
 - Não reintroduza Vue ou Vite.
 - Nunca exponha service role key nem segredos no client.
 - Dados do usuário devem respeitar RLS owner-only.
-- Mudanças de auth precisam testar cadastro, confirmação, login, logout e recuperação de senha.
+- Mudanças de auth precisam testar cadastro, confirmação, login, logout, recuperação de senha e exclusão de conta.
 - Preserve o visual e os padrões existentes antes de criar componente novo.
 - Comandos (package.json): dev = `npm run dev` (`next dev`), build = `npm run build` (`next build`), start = `npm run start` (`next start`), test = `npm test` (`node --test tests`). Não há script de lint no package.json.
