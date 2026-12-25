@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createEntry,
   focusLabels,
@@ -25,6 +25,14 @@ function readStored(key, fallback) {
   }
 }
 
+function splitParagraphs(text) {
+  if (typeof text !== 'string') return []
+  return text
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+}
+
 function persist(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
@@ -44,6 +52,12 @@ export default function SymbolicJournal() {
   const [deletingId, setDeletingId] = useState(null)
   const [editId, setEditId] = useState(null)
   const [editText, setEditText] = useState('')
+  const [aiState, setAiState] = useState("idle")
+  const [reflection, setReflection] = useState(null)
+  const [errorMessage, setErrorMessage] = useState(null)
+  const inFlightRef = useRef(false)
+  const abortRef = useRef(null)
+  const requestIdRef = useRef(0)
 
   useEffect(() => {
     setProfile(readStored(PROFILE_KEY, null))
@@ -89,6 +103,99 @@ export default function SymbolicJournal() {
     setDraftEntry('')
   }, [dailyQuestion, draftEntry, recentQuestions])
 
+  const gerarReflexao = useCallback(async () => {
+    const text = draftEntry.trim()
+    if (!profile || !dailyQuestion || !text || inFlightRef.current) return
+
+    const requestId = ++requestIdRef.current
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 50_000)
+    inFlightRef.current = true
+    abortRef.current = controller
+    setAiState("loading")
+    setErrorMessage(null)
+    setReflection(null)
+
+    try {
+      const response = await fetch("/api/diario/reflexao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          consent: true,
+          profile: {
+            focus: profile.focus,
+            tone: profile.tone || "acolhedor e direto",
+            symbols: ["lua", "caminho", "chave"],
+            rhythm: profile.rhythm || "reflexões curtas",
+          },
+          entry: {
+            question: dailyQuestion,
+            mood: "refletindo",
+            text,
+          },
+          recentThemes: [],
+        }),
+        signal: controller.signal,
+      })
+
+      let data = null
+      try {
+        data = await response.json()
+      } catch {
+        data = null
+      }
+
+      if (requestId !== requestIdRef.current) return
+
+      if (!response.ok) {
+        setErrorMessage(data?.error || "Não foi possível gerar a reflexão.")
+        setAiState("error")
+        return
+      }
+
+      if (data?.error) {
+        setErrorMessage(data.error)
+        setAiState("error")
+        return
+      }
+
+      if (!data?.reflection || typeof data.reflection !== "object") {
+        setErrorMessage("A IA respondeu num formato inesperado. Tenta gerar novamente.")
+        setAiState("error")
+        return
+      }
+
+      setReflection(data.reflection)
+      setAiState("success")
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return
+
+      const timedOut = err?.name === "AbortError"
+      console.error("Erro ao gerar reflexão:", err?.name || "desconhecido")
+      setErrorMessage(
+        timedOut
+          ? "A IA demorou demais para responder. Tenta novamente."
+          : "A IA está indisponível agora. Tuas anotações continuam salvas neste dispositivo.",
+      )
+      setAiState("error")
+    } finally {
+      clearTimeout(timeoutId)
+      if (requestId === requestIdRef.current) {
+        abortRef.current = null
+        inFlightRef.current = false
+      }
+    }
+  }, [profile, dailyQuestion, draftEntry])
+
+  const cancelarReflexao = useCallback(() => {
+    requestIdRef.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    inFlightRef.current = false
+    setAiState("idle")
+    setErrorMessage(null)
+  }, [])
+
   const confirmDelete = useCallback(() => {
     if (!deletingId) return
     setEntries((current) => current.filter((entry) => entry.id !== deletingId))
@@ -117,7 +224,10 @@ export default function SymbolicJournal() {
       <h3 id="journal-title">Seu diário</h3>
       <p className="journal-privacy-note">
         Suas respostas e entradas ficam somente neste dispositivo (navegador) e podem ser
-        apagadas ao limpar os dados de navegação. Nada é enviado para servidores.
+        apagadas ao limpar os dados de navegação. Nada é enviado para servidores, exceto se
+        você clicar em "Gerar reflexão com IA", momento em que apenas a anotação escolhida e
+        as preferências do seu perfil serão enviadas para processamento por IA, conforme nossa
+        política de privacidade.
       </p>
 
       {(!hasProfile || editingQuiz) && (
@@ -191,10 +301,92 @@ export default function SymbolicJournal() {
               >
                 Salvar entrada
               </button>
-              <button className="button button-quiet" type="button" onClick={() => setEditingQuiz(true)}>
-                Refazer questionário
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={!profile || !dailyQuestion || !draftEntry.trim() || aiState !== "idle"}
+                onClick={gerarReflexao}
+              >
+                Gerar reflexão com IA
+              </button>
+              <button className="button button-quiet" type="button" onClick={cancelarReflexao}>
+                Cancelar
               </button>
             </div>
+
+            {/* AI Reflection State */}
+            {aiState === "loading" && (
+              <div className="ai-loading-card" role="status">
+                <p className="eyebrow">Processando com IA</p>
+                <p className="ai-loading-text">
+                  <span className="ai-loading-spark" aria-hidden="true">✦</span>
+                  Lendo teus símbolos...
+                </p>
+              </div>
+            )}
+            {aiState === "success" && reflection && (
+              <div className="ai-reflection-card">
+                <p className="ai-header">
+                  <span className="ai-header-mark" aria-hidden="true">✦</span>
+                  <span>Reflexão assistida por IA</span>
+                </p>
+                {reflection.title && <h4 className="ai-title">{reflection.title}</h4>}
+                {reflection.opening && <blockquote className="ai-opening">{reflection.opening}</blockquote>}
+                {(reflection.symbol?.name || reflection.symbol?.meaning) && (
+                  <div className="ai-symbol">
+                    <span className="ai-symbol-eyebrow">Símbolo</span>
+                    {reflection.symbol?.name && <strong>{reflection.symbol.name}</strong>}
+                    {reflection.symbol?.meaning && <small>{reflection.symbol.meaning}</small>}
+                  </div>
+                )}
+                <div className="ai-reflection">
+                  {splitParagraphs(reflection.reflection).map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+                {reflection.question && (
+                  <div className="ai-question-block">
+                    <span className="ai-block-label">Para continuar</span>
+                    <p className="ai-question">{reflection.question}</p>
+                  </div>
+                )}
+                {reflection.smallAction && (
+                  <div className="ai-action-block">
+                    <span className="ai-block-label">Pequeno gesto para hoje</span>
+                    <p className="ai-action">{reflection.smallAction}</p>
+                  </div>
+                )}
+                {reflection.closing && <p className="ai-closing">{reflection.closing}</p>}
+                {reflection.tags?.length > 0 && (
+                  <div className="ai-tags">
+                    {reflection.tags.map((tag) => (
+                      <span key={tag} className="tag-chip">{tag}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="ai-actions">
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => setAiState("idle")}
+                  >
+                    Fechar
+                  </button>
+                </div>
+              </div>
+            )}
+            {aiState === "error" && (
+              <div className="ai-error-card" role="alert">
+                <p>{errorMessage || "Não foi possível gerar a reflexão."}</p>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={gerarReflexao}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="journal-entries">
