@@ -175,6 +175,12 @@ test('normalizePersonaInsight valida o resumo da persona', () => {
     title: '  Um olhar  ',
     summary: 'Você parece valorizar liberdade.',
     highlights: ['Curiosidade', 'Curiosidade', '', 'Cuidado com pessoas'],
+    sections: [
+      { label: ' Fé, crenças e valores ', text: ' Você acredita no seu coração, sem organização. ' },
+      { label: 'Fé, crenças e valores', text: 'Duplicado' },
+      { label: '', text: 'Sem label' },
+      { label: 'Identidade e atrações', text: 'Mulher trans, pansexual.' },
+    ],
     gentleNote: 'Sem pressa.',
     question: 'O que te move agora?',
   })
@@ -182,12 +188,18 @@ test('normalizePersonaInsight valida o resumo da persona', () => {
     title: 'Um olhar',
     summary: 'Você parece valorizar liberdade.',
     highlights: ['Curiosidade', 'Cuidado com pessoas'],
+    sections: [
+      { label: 'Fé, crenças e valores', text: 'Você acredita no seu coração, sem organização.' },
+      { label: 'Identidade e atrações', text: 'Mulher trans, pansexual.' },
+    ],
     gentleNote: 'Sem pressa.',
     question: 'O que te move agora?',
   })
   assert.equal(normalizePersonaInsight(null), null)
   assert.equal(normalizePersonaInsight({ title: 'só título' }), null)
   assert.ok(normalizePersonaInsight({ highlights: ['Um ponto'] }))
+  assert.equal(normalizePersonaInsight({ sections: [{ label: 'Fé', text: 'Detalhe' }] })?.sections.length, 1)
+  assert.equal(normalizePersonaInsight({ summary: 'x'.repeat(5000) })?.summary.length, 4000)
 })
 
 test('normalizeChallengeQuestions exige 30 perguntas únicas e ordena por dia', () => {

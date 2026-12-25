@@ -277,30 +277,45 @@ export function normalizePersonaInsight(value) {
   if (!value || typeof value !== 'object') return null
 
   const title = typeof value.title === 'string' ? value.title.trim().slice(0, 90) : ''
-  const summary = typeof value.summary === 'string' ? value.summary.trim().slice(0, 1600) : ''
+  const summary = typeof value.summary === 'string' ? value.summary.trim().slice(0, 4000) : ''
 
   const rawHighlights = Array.isArray(value.highlights) ? value.highlights : []
   const seen = new Set()
   const highlights = []
   for (const item of rawHighlights) {
     if (typeof item !== 'string') continue
-    const text = item.trim().slice(0, 180)
+    const text = item.trim().slice(0, 220)
     if (!text) continue
     const key = text.toLocaleLowerCase('pt-BR')
     if (seen.has(key)) continue
     seen.add(key)
     highlights.push(text)
-    if (highlights.length >= 5) break
+    if (highlights.length >= 8) break
+  }
+
+  const rawSections = Array.isArray(value.sections) ? value.sections : []
+  const seenLabels = new Set()
+  const sections = []
+  for (const item of rawSections) {
+    if (!item || typeof item !== 'object') continue
+    const label = typeof item.label === 'string' ? item.label.trim().slice(0, 70) : ''
+    const text = typeof item.text === 'string' ? item.text.trim().slice(0, 1200) : ''
+    if (!label || !text) continue
+    const key = label.toLocaleLowerCase('pt-BR')
+    if (seenLabels.has(key)) continue
+    seenLabels.add(key)
+    sections.push({ label, text })
+    if (sections.length >= 6) break
   }
 
   const rawGentleNote = value.gentleNote ?? value.carefulNote
   const gentleNote =
-    typeof rawGentleNote === 'string' ? rawGentleNote.trim().slice(0, 400) : ''
+    typeof rawGentleNote === 'string' ? rawGentleNote.trim().slice(0, 500) : ''
   const rawQuestion = value.question ?? value.reflectionQuestion
   const question = typeof rawQuestion === 'string' ? rawQuestion.trim().slice(0, 300) : ''
 
-  if (!summary && highlights.length === 0) return null
-  return { title, summary, highlights, gentleNote, question }
+  if (!summary && highlights.length === 0 && sections.length === 0) return null
+  return { title, summary, highlights, sections, gentleNote, question }
 }
 
 function parseDateString(value) {

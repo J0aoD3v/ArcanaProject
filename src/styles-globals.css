@@ -362,6 +362,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .persona-term { margin: 0; color: #587789; font-size: 10px; line-height: 1.65; }
 .persona-term strong { color: #397f83; font-weight: 700; }
 .persona-insight { margin-top: 18px; }
+.persona-insight-sections { display: grid; gap: 9px; }
+.persona-insight-section p { margin: 0; color: #3f6175; font-size: 12px; line-height: 1.7; white-space: pre-line; }
 .persona-insight-block { margin: 0; }
 .persona-insight-list { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 18px; color: #3f6c82; font-size: 11px; line-height: 1.6; }
 .persona-field input, .persona-field select, .persona-field textarea { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--input-border); border-radius: 11px; background: var(--input-bg); box-shadow: inset 0 1px 2px rgb(65 132 158 / 6%); color: var(--ink); font-family: inherit; font-size: 12px; line-height: 1.6; letter-spacing: normal; text-transform: none; }
@@ -1552,6 +1554,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 :root.dark-theme .persona-insight-list {
   color: #b5e6da;
+}
+
+:root.dark-theme .persona-insight-section p {
+  color: #ccdfe9;
 }
 
 :root.dark-theme .persona-field input,

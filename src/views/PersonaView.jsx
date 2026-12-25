@@ -809,6 +809,16 @@ export default function PersonaView() {
               ))}
             </div>
           )}
+          {insight.sections?.length > 0 && (
+            <div className="persona-insight-sections">
+              {insight.sections.map((section, index) => (
+                <div key={`${section.label}-${index}`} className="ai-symbol persona-insight-section">
+                  <span className="ai-symbol-eyebrow">{section.label}</span>
+                  <p>{section.text}</p>
+                </div>
+              ))}
+            </div>
+          )}
           {insight.highlights?.length > 0 && (
             <div className="ai-action-block persona-insight-block">
               <span className="ai-block-label">O que a IA percebeu</span>
