@@ -10,6 +10,7 @@ const navigation = [
   { label: 'Explorar', path: '/explorar', icon: '⌕' },
   { label: 'Favoritos', path: '/favoritos', icon: '♡' },
   { label: 'Minha jornada', path: '/minha-jornada', icon: '◌' },
+  { label: 'Minha persona', path: '/persona', icon: '✦' },
 ]
 
 export default function Sidebar({ mobileMenuOpen, closeMobileMenu }) {

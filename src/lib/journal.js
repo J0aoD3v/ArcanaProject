@@ -2,6 +2,8 @@
 // Tudo local: perfil e entradas vivem no localStorage deste dispositivo.
 
 export const JOURNAL_SERVICE_ID = 'reflection-journal'
+export const JOURNAL_PERSONA_KEY = 'arcana:journal-persona'
+export const JOURNAL_CHALLENGE_KEY = 'arcana:journal-challenge'
 
 // Cada resposta soma um foco; o foco mais escolhido define o tom das perguntas-guia.
 export const quizQuestions = [
@@ -106,12 +108,34 @@ function dateSeed(dateString) {
   return hash
 }
 
-export function pickDailyQuestion(profile, dateString, recentQuestionIds = []) {
+function recentUsedQuestions(recentQuestions, dateString) {
+  const used = new Set()
+  for (const item of Array.isArray(recentQuestions) ? recentQuestions : []) {
+    if (typeof item === 'string') {
+      used.add(item)
+      continue
+    }
+    if (!item || typeof item.question !== 'string' || !item.question) continue
+    // A pergunta de hoje já registrada não pode mudar a pergunta do próprio dia.
+    if (dateString && item.date === dateString) continue
+    used.add(item.question)
+  }
+  return used
+}
+
+export function pickDailyQuestion(profile, dateString, recentQuestions = []) {
   const focus = primaryFocus(profile)
-  const pool = guideQuestions[focus]
-  // Evita repetir as usadas recentemente; se todas foram usadas, recomeça do pool inteiro.
-  const fresh = pool.filter((question) => !recentQuestionIds.includes(question))
-  const source = fresh.length > 0 ? fresh : pool
+  const used = recentUsedQuestions(recentQuestions, dateString)
+  const primaryFresh = guideQuestions[focus].filter((question) => !used.has(question))
+  let source = primaryFresh
+  if (source.length === 0) {
+    source = Object.keys(guideQuestions)
+      .filter((key) => key !== focus)
+      .flatMap((key) => guideQuestions[key])
+      .filter((question) => !used.has(question))
+  }
+  // Sem repetição: quando todas as perguntas já foram usadas, o diário pede um desafio novo.
+  if (source.length === 0) return null
   const seed = dateSeed(`${dateString}:${focus}`)
   return source[seed % source.length]
 }
@@ -132,13 +156,20 @@ export function primaryFocus(profile) {
   return top
 }
 
-export function createEntry({ prompt, text, now = new Date() } = {}) {
+export function createEntry({ prompt, text, reflection = null, now = new Date() } = {}) {
   return {
     id: `entry-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
     date: now.toISOString(),
     prompt: prompt ?? '',
     text: text ?? '',
+    reflection: reflection ?? null,
   }
+}
+
+export function updateEntryReflection(entries, entryId, reflection) {
+  return entries.map((entry) => (
+    entry.id === entryId ? { ...entry, reflection } : entry
+  ))
 }
 
 export function sortEntries(entries) {
@@ -150,4 +181,128 @@ export function todayString(now = new Date()) {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+export function entryDateString(entry) {
+  if (!entry || typeof entry.date !== 'string') return null
+  const date = new Date(entry.date)
+  if (Number.isNaN(date.getTime())) return null
+  return todayString(date)
+}
+
+export function findEntryForDate(entries, dateString) {
+  if (!Array.isArray(entries)) return null
+  return entries.find((entry) => entryDateString(entry) === dateString) ?? null
+}
+
+export function addDaysToDateString(dateString, days) {
+  const timestamp = parseDateString(dateString)
+  if (timestamp === null || !Number.isInteger(days)) return null
+  const next = new Date(timestamp + days * 86_400_000)
+  const year = next.getUTCFullYear()
+  const month = String(next.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(next.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const PERSONA_FIELDS = {
+  name: 80,
+  gender: 40,
+  age: 3,
+  mbti: 8,
+  belief: 400,
+  values: 600,
+  personality: 800,
+  lifeMoment: 600,
+}
+
+export function emptyPersona() {
+  return Object.fromEntries(Object.keys(PERSONA_FIELDS).map((key) => [key, '']))
+}
+
+export function cleanPersona(value) {
+  if (!value || typeof value !== 'object') return null
+  const persona = {}
+  for (const [key, max] of Object.entries(PERSONA_FIELDS)) {
+    const raw = value[key]
+    const text = typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : ''
+    persona[key] = text.trim().slice(0, max)
+  }
+  persona.age = persona.age.replace(/\D/g, '').slice(0, 3)
+  return Object.values(persona).some(Boolean) ? persona : null
+}
+
+function parseDateString(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''))
+  if (!match) return null
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+}
+
+export function daysBetween(startDate, endDate) {
+  const start = parseDateString(startDate)
+  const end = parseDateString(endDate)
+  if (start === null || end === null) return null
+  return Math.round((end - start) / 86_400_000)
+}
+
+export function normalizeChallengeQuestions(value) {
+  const items = Array.isArray(value) ? value : []
+  const prepared = items.map((item, index) => ({
+    day: item && Number.isInteger(item.day) ? item.day : index + 1,
+    order: index,
+    question:
+      typeof item === 'string'
+        ? item
+        : item && typeof item.question === 'string'
+          ? item.question
+          : '',
+  }))
+  prepared.sort((a, b) => a.day - b.day || a.order - b.order)
+
+  const seen = new Set()
+  const questions = []
+  for (const item of prepared) {
+    const text = item.question.replace(/\s+/g, ' ').trim().slice(0, 240)
+    if (!text) continue
+    const key = text.toLocaleLowerCase('pt-BR')
+    if (seen.has(key)) continue
+    seen.add(key)
+    questions.push(text)
+  }
+  return questions.length === 30 ? questions : null
+}
+
+export function createChallenge({ title, questions, startDate, now = new Date() } = {}) {
+  const cleanQuestions = normalizeChallengeQuestions(questions)
+  if (!cleanQuestions) return null
+  const cleanStartDate =
+    typeof startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      ? startDate
+      : todayString(now)
+  return {
+    id: `challenge-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+    title: typeof title === 'string' ? title.trim().slice(0, 90) : '',
+    startDate: cleanStartDate,
+    createdAt: now.toISOString(),
+    questions: cleanQuestions,
+  }
+}
+
+export function challengeProgress(challenge, dateString) {
+  if (!challenge || !Array.isArray(challenge.questions) || challenge.questions.length !== 30) {
+    return null
+  }
+  const diff = daysBetween(challenge.startDate, dateString)
+  if (diff === null) return null
+  if (diff < 0) return { day: 0, total: 30, completed: false }
+  if (diff > 29) return { day: 30, total: 30, completed: true }
+  return { day: diff + 1, total: 30, completed: false }
+}
+
+export function challengeDayForDate(challenge, dateString) {
+  const progress = challengeProgress(challenge, dateString)
+  if (!progress || progress.completed || progress.day < 1) return null
+  const question = challenge.questions[progress.day - 1]
+  if (typeof question !== 'string' || !question) return null
+  return { day: progress.day, question }
 }

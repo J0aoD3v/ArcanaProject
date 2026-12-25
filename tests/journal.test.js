@@ -1,16 +1,34 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  JOURNAL_CHALLENGE_KEY,
+  JOURNAL_PERSONA_KEY,
+  addDaysToDateString,
+  challengeDayForDate,
+  challengeProgress,
+  cleanPersona,
+  createChallenge,
   createEntry,
+  emptyPersona,
+  entryDateString,
+  findEntryForDate,
   guideQuestions,
+  normalizeChallengeQuestions,
   pickDailyQuestion,
   primaryFocus,
   quizQuestions,
   sortEntries,
   todayString,
+  updateEntryReflection,
 } from '../src/lib/journal.js'
 
 const profile = { seeking: 'clareza', writing: 'clareza', themes: 'direcao', tone: 'clareza', rhythm: 'descanso' }
+const challengeQuestions = Array.from({ length: 30 }, (_, index) => `Pergunta ${index + 1}?`)
+
+test('chaves locais da persona e do desafio permanecem estáveis', () => {
+  assert.equal(JOURNAL_PERSONA_KEY, 'arcana:journal-persona')
+  assert.equal(JOURNAL_CHALLENGE_KEY, 'arcana:journal-challenge')
+})
 
 test('primaryFocus escolhe o foco mais respondido', () => {
   assert.equal(primaryFocus(profile), 'clareza')
@@ -31,10 +49,22 @@ test('pergunta do dia evita as recentes quando possível', () => {
   assert.ok(!recent.includes(question))
 })
 
-test('quando todas foram recentes, reaproveita o pool inteiro', () => {
+test('a pergunta salva no próprio dia não muda a pergunta do dia', () => {
+  const question = pickDailyQuestion(profile, '2026-01-01')
+  const recent = [{ date: '2026-01-01', question }]
+  assert.equal(pickDailyQuestion(profile, '2026-01-01', recent), question)
+})
+
+test('quando o foco esgota, busca em outro foco antes de repetir', () => {
   const pool = guideQuestions[primaryFocus(profile)]
   const question = pickDailyQuestion(profile, '2026-01-01', pool)
-  assert.ok(pool.includes(question))
+  assert.ok(question)
+  assert.ok(!pool.includes(question))
+})
+
+test('quando todas as perguntas-guia foram usadas, retorna null', () => {
+  const allQuestions = Object.values(guideQuestions).flat()
+  assert.equal(pickDailyQuestion(profile, '2026-01-01', allQuestions), null)
 })
 
 test('questionário e pools de perguntas têm estrutura coerente', () => {
@@ -52,6 +82,144 @@ test('entradas são ordenadas da mais recente para a mais antiga', () => {
   assert.deepEqual(sortEntries(entries).map((entry) => entry.text), ['nova', 'antiga'])
 })
 
+test('entrada guarda a reflexão da IA e pode ser atualizada pelo id', () => {
+  const entry = createEntry({ prompt: 'Pergunta?', text: 'Resposta', now: new Date('2026-01-01T10:00:00Z') })
+  assert.equal(entry.reflection, null)
+
+  const reflection = { title: 'Título', reflection: 'Texto', question: 'E agora?' }
+  const updated = updateEntryReflection([entry], entry.id, reflection)
+  assert.deepEqual(updated[0].reflection, reflection)
+
+  const other = createEntry({ text: 'Outra', now: new Date('2026-01-02T10:00:00Z') })
+  const unchanged = updateEntryReflection([entry, other], entry.id, reflection)
+  assert.equal(unchanged[1].reflection, null)
+})
+
 test('todayString usa ano-mês-dia sem fuso surpresa', () => {
   assert.match(todayString(new Date(2026, 0, 5)), /^2026-01-05$/)
+})
+
+test('entryDateString e findEntryForDate identificam a entrada do dia', () => {
+  const entry = createEntry({ text: 'Hoje', now: new Date(2026, 4, 10, 12, 0, 0) })
+  const dateString = todayString(new Date(2026, 4, 10))
+  assert.equal(entryDateString(entry), dateString)
+  assert.equal(findEntryForDate([entry], dateString), entry)
+  assert.equal(findEntryForDate([entry], '2026-05-11'), null)
+  assert.equal(findEntryForDate([], dateString), null)
+})
+
+test('emptyPersona e cleanPersona normalizam os campos completos', () => {
+  const empty = emptyPersona()
+  assert.deepEqual(Object.keys(empty), [
+    'name',
+    'gender',
+    'age',
+    'mbti',
+    'belief',
+    'values',
+    'personality',
+    'lifeMoment',
+  ])
+  assert.equal(cleanPersona(empty), null)
+
+  const cleaned = cleanPersona({
+    name: '  Ana  ',
+    gender: 'Feminino',
+    age: '28 anos',
+    mbti: 'INFJ',
+    belief: 'Espírita',
+    values: 'Liberdade',
+    personality: 'Introspectiva',
+    lifeMoment: 'Transição',
+    extra: 'ignorado',
+  })
+  assert.equal(cleaned.name, 'Ana')
+  assert.equal(cleaned.age, '28')
+  assert.equal(cleaned.extra, undefined)
+  assert.equal(cleanPersona({ name: 'x'.repeat(200) }).name.length, 80)
+})
+
+test('normalizeChallengeQuestions exige 30 perguntas únicas e ordena por dia', () => {
+  const reversed = challengeQuestions
+    .map((question, index) => ({ day: index + 1, question }))
+    .reverse()
+  const normalized = normalizeChallengeQuestions(reversed)
+  assert.equal(normalized.length, 30)
+  assert.equal(normalized[0], 'Pergunta 1?')
+  assert.equal(normalized[29], 'Pergunta 30?')
+
+  const withDuplicate = [...challengeQuestions.slice(0, 29), 'Pergunta 1?']
+  assert.equal(normalizeChallengeQuestions(withDuplicate), null)
+  assert.equal(normalizeChallengeQuestions(challengeQuestions.slice(0, 29)), null)
+  assert.equal(normalizeChallengeQuestions('não é lista'), null)
+})
+
+test('createChallenge respeita data inicial e rejeita perguntas incompletas', () => {
+  const now = new Date(2026, 0, 1, 12, 0, 0)
+  const challenge = createChallenge({
+    title: '  Meu ciclo  ',
+    questions: challengeQuestions,
+    now,
+  })
+  assert.equal(challenge.title, 'Meu ciclo')
+  assert.equal(challenge.startDate, '2026-01-01')
+  assert.equal(challenge.questions.length, 30)
+
+  const tomorrow = createChallenge({
+    questions: challengeQuestions,
+    startDate: '2026-01-02',
+    now,
+  })
+  assert.equal(tomorrow.startDate, '2026-01-02')
+
+  assert.equal(createChallenge({ questions: challengeQuestions.slice(0, 10), now }), null)
+})
+
+test('addDaysToDateString atravessa mês e ano', () => {
+  assert.equal(addDaysToDateString('2026-12-31', 1), '2027-01-01')
+  assert.equal(addDaysToDateString('2026-03-01', -1), '2026-02-28')
+  assert.equal(addDaysToDateString('inválida', 1), null)
+})
+
+test('challengeProgress acompanha início, dias e conclusão do desafio', () => {
+  const challenge = createChallenge({
+    questions: challengeQuestions,
+    startDate: '2026-01-01',
+    now: new Date(2026, 0, 1, 12, 0, 0),
+  })
+
+  assert.deepEqual(challengeProgress(challenge, '2025-12-31'), {
+    day: 0,
+    total: 30,
+    completed: false,
+  })
+  assert.equal(challengeDayForDate(challenge, '2025-12-31'), null)
+
+  assert.deepEqual(challengeProgress(challenge, '2026-01-01'), {
+    day: 1,
+    total: 30,
+    completed: false,
+  })
+  assert.deepEqual(challengeDayForDate(challenge, '2026-01-01'), {
+    day: 1,
+    question: 'Pergunta 1?',
+  })
+
+  assert.deepEqual(challengeProgress(challenge, '2026-01-30'), {
+    day: 30,
+    total: 30,
+    completed: false,
+  })
+  assert.deepEqual(challengeDayForDate(challenge, '2026-01-30'), {
+    day: 30,
+    question: 'Pergunta 30?',
+  })
+
+  assert.deepEqual(challengeProgress(challenge, '2026-01-31'), {
+    day: 30,
+    total: 30,
+    completed: true,
+  })
+  assert.equal(challengeDayForDate(challenge, '2026-01-31'), null)
+  assert.equal(challengeProgress(null, '2026-01-01'), null)
 })

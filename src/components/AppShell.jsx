@@ -18,6 +18,7 @@ const pageLabels = {
   service: 'DETALHE DA EXPERIÊNCIA',
   favorites: 'SUA COLEÇÃO',
   journey: 'SEU HISTÓRICO',
+  persona: 'MINHA PERSONA',
   profile: 'PREFERÊNCIAS',
   credits: 'CRÉDITOS',
   privacy: 'POLÍTICA DE PRIVACIDADE',
@@ -32,6 +33,7 @@ function getPageLabel(pathname) {
   if (pathname.startsWith('/servico/')) return pageLabels.service
   if (pathname === '/favoritos') return pageLabels.favorites
   if (pathname === '/minha-jornada') return pageLabels.journey
+  if (pathname === '/persona') return pageLabels.persona
   if (pathname === '/perfil') return pageLabels.profile
   if (pathname === '/creditos') return pageLabels.credits
   if (pathname === '/privacidade') return pageLabels.privacy

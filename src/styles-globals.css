@@ -331,6 +331,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journal-entry-prompt { margin: 4px 0 0; color: #4c9aac; font-size: 10px; font-weight: 700; }
 .journal-entry-text { margin: 6px 0 0; color: #587789; font-size: 11px; line-height: 1.7; white-space: pre-wrap; }
 .journal-empty { margin: 0; color: #7c96a3; font-size: 10px; }
+.button-secondary { border-color: rgb(143 178 230 / 42%); background: linear-gradient(135deg, rgb(232 246 255 / 92%), rgb(235 236 255 / 86%)); box-shadow: 0 6px 15px rgb(94 139 191 / 15%), inset 0 1px 1px rgb(255 255 255 / 85%); color: #3f6f9f; }
+.journal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.journal-challenge, .journal-today { display: grid; gap: 4px; }
+.journal-challenge-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.journal-challenge-count { flex: 0 0 auto; padding: 5px 10px; border: 1px solid rgb(87 182 196 / 28%); border-radius: 999px; background: rgb(230 247 248 / 76%); color: #337f92; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.journal-challenge-copy { margin: 7px 0 0; color: #587789; font-size: 10px; line-height: 1.65; }
+.journal-progress { height: 7px; margin-top: 12px; overflow: hidden; border: 1px solid rgb(87 182 196 / 18%); border-radius: 999px; background: rgb(230 243 247 / 72%); }
+.journal-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #57b6c4, #6f9fe0); box-shadow: 0 0 12px rgb(87 182 196 / 45%); transition: width .35s ease; }
+.journal-hint { margin: 8px 0 0; color: #7c96a3; font-size: 9px; line-height: 1.65; }
+.journal-today--done { border-style: dashed; }
+.journal-today textarea:focus, .journal-entry textarea:focus, .persona-field input:focus, .persona-field select:focus, .persona-field textarea:focus { outline: 2px solid rgb(84 173 193 / 35%); outline-offset: 1px; }
+.ai-loading-card--compact, .ai-error-card--compact { margin-top: 12px; padding: 15px 17px; border-radius: 16px; }
+.persona-panel { display: grid; gap: 16px; margin-top: 4px; }
+.persona-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.persona-field { display: grid; gap: 7px; min-width: 0; color: #3d677a; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.persona-field--full { grid-column: 1 / -1; }
+.persona-field input, .persona-field select, .persona-field textarea { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--input-border); border-radius: 11px; background: var(--input-bg); box-shadow: inset 0 1px 2px rgb(65 132 158 / 6%); color: var(--ink); font-family: inherit; font-size: 12px; line-height: 1.6; letter-spacing: normal; text-transform: none; }
+.persona-field input::placeholder, .persona-field textarea::placeholder { color: #8ba5b3; }
+.persona-field textarea { resize: vertical; }
+.persona-privacy { margin: 0; color: #7c96a3; font-size: 9px; line-height: 1.7; }
+.persona-privacy a { color: #398da6; font-weight: 700; }
+.persona-message { margin: 0; padding: 10px 12px; border: 1px solid rgb(76 159 174 / 16%); border-radius: 11px; background: rgb(230 249 247 / 65%); color: #397f83; font-size: 11px; line-height: 1.55; }
+.persona-message.is-success { border-color: rgb(76 159 174 / 24%); background: rgb(226 247 242 / 76%); color: #2f7a72; }
+.persona-actions { margin-top: 0; }
+.persona-confirm { padding: 13px 14px; border: 1px solid rgb(177 71 97 / 22%); border-radius: 13px; background: rgb(255 247 249 / 58%); }
+.persona-confirm p { margin: 0; color: #846c74; font-size: 10px; line-height: 1.6; }
 
 @property --ai-border-angle {
   syntax: '<angle>';
@@ -910,6 +936,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .settings-row .button { min-height: 33px; padding: 0 9px; font-size: 9px; }
   .app-footer { flex-wrap: wrap; gap: 7px 12px; padding: 12px 0; font-size: 10px; }
   .app-footer a:not(:first-child) { margin-left: 0; }
+  .persona-grid { grid-template-columns: 1fr; }
+  .journal-challenge-top { flex-direction: column; gap: 8px; }
+  .journal-challenge-count { align-self: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1422,4 +1451,98 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 :root.dark-theme .ai-error-card p {
   color: #ffc6d4;
+}
+
+:root.dark-theme .button-secondary {
+  border-color: rgb(126 160 224 / 38%);
+  background: linear-gradient(135deg, rgb(38 62 92 / 86%), rgb(44 44 86 / 86%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+  color: #b9d4f6;
+}
+
+:root.dark-theme .journal-privacy-note,
+:root.dark-theme .journal-hint,
+:root.dark-theme .journal-empty,
+:root.dark-theme .journal-quiz-intro,
+:root.dark-theme .journal-entry-text,
+:root.dark-theme .journal-challenge-copy,
+:root.dark-theme .persona-privacy {
+  color: #9fb6c4;
+}
+
+:root.dark-theme .journal-question-prompt {
+  color: #b9cdd9;
+}
+
+:root.dark-theme .journal-entry-prompt {
+  color: #7cc4d5;
+}
+
+:root.dark-theme .journal-option.is-selected {
+  border-color: #4e9aaa;
+  background: rgb(45 88 102 / 72%);
+  color: #c8ebf2;
+}
+
+:root.dark-theme .journal-challenge-count {
+  border-color: rgb(112 190 212 / 26%);
+  background: rgb(34 62 80 / 78%);
+  color: #9bdbe8;
+}
+
+:root.dark-theme .journal-progress {
+  border-color: rgb(112 190 212 / 20%);
+  background: rgb(22 42 57 / 82%);
+}
+
+:root.dark-theme .journal-today--done {
+  border-color: #3b5868;
+}
+
+:root.dark-theme .persona-field {
+  color: #b9cdd9;
+}
+
+:root.dark-theme .persona-field input,
+:root.dark-theme .persona-field select,
+:root.dark-theme .persona-field textarea {
+  border-color: var(--input-border);
+  background: var(--input-bg);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 15%);
+  color: var(--ink);
+}
+
+:root.dark-theme .persona-field input::placeholder,
+:root.dark-theme .persona-field textarea::placeholder {
+  color: #8aa3b2;
+}
+
+:root.dark-theme .persona-field select option {
+  background: #1c2d3b;
+  color: #e4eef5;
+}
+
+:root.dark-theme .persona-privacy a {
+  color: #8ed1df;
+}
+
+:root.dark-theme .persona-message {
+  border-color: rgb(99 194 182 / 24%);
+  background: rgb(33 82 78 / 38%);
+  color: #b1e2d6;
+}
+
+:root.dark-theme .persona-message.is-success {
+  border-color: rgb(99 194 182 / 30%);
+  background: rgb(33 82 78 / 46%);
+  color: #c4efe3;
+}
+
+:root.dark-theme .persona-confirm {
+  border-color: rgb(226 130 156 / 24%);
+  background: rgb(99 45 62 / 19%);
+}
+
+:root.dark-theme .persona-confirm p {
+  color: #c9aeb7;
 }

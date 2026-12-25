@@ -33,6 +33,19 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
 5. Execute as migrações em `supabase/migrations/` no SQL Editor do projeto Supabase, em ordem. Elas criam as tabelas, o bucket das fotos e os campos de preferência de avatar necessários.
 6. As rotas REST ficam disponíveis em `/api/v1/`; `DELETE /api/v1/profiles/me` apaga a conta autenticada e seus dados vinculados.
 
+## Configurar IA do Diário
+
+As rotas `POST /api/diario/reflexao` e `POST /api/diario/desafio` usam variáveis de servidor. Configure em `.env.local` e nas variáveis do projeto Vercel (Production, Preview e Development):
+
+- `AI_DIARY_ENABLED=true`
+- `OMNIROUTE_BASE_URL`: localmente `http://127.0.0.1:20128/v1`; na Vercel use a URL pública do Tailscale Funnel, por exemplo `https://SEU-HOST.SEU-TAILNET.ts.net/v1`. Não use `127.0.0.1` na Vercel, pois aponta para a própria função.
+- `OMNIROUTE_API_KEY`: chave de API do OmniRoute (somente servidor, nunca `NEXT_PUBLIC_*`).
+- `OMNIROUTE_MODEL=static-best-free`
+
+Depois de cadastrar ou alterar variáveis na Vercel, faça um novo deploy (Redeploy); deployments existentes não leem as variáveis novas. O Tailscale Funnel e o OmniRoute precisam continuar ligados para a produção responder.
+
+O perfil simbólico, a persona, as entradas, as reflexões e o desafio de 30 dias ficam salvos somente no `localStorage` do navegador. A IA só é chamada quando a pessoa clica em gerar reflexão ou gerar desafio; nesse momento, a anotação/perfil/persona são enviados pela rota interna do servidor, sem expor a chave no cliente.
+
 > Organização de código (Clean Code):
 > - libs “server-only” vivem em `src/server/**`
 > - rotas/backend vivem em `app/api/**`
@@ -48,6 +61,7 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
 | `/servico/:slug` | Detalhes de uma experiência |
 | `/favoritos` | Favoritos deste navegador |
 | `/minha-jornada` | Histórico local de navegação |
+| `/persona` | Persona local usada como base das reflexões e do desafio de 30 dias do diário |
 | `/perfil` | Preferências locais e login/cadastro opcional por email ou Google |
 | `/creditos` | Créditos e aviso sobre o caráter humorístico |
 | `/privacidade` | Política de Privacidade |
