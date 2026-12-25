@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import JournalDataStatus from '../components/JournalDataStatus.jsx'
+import { useJournalAccount } from '../lib/useJournalAccount.js'
 import {
-  JOURNAL_PERSONA_INSIGHT_KEY,
-  JOURNAL_PERSONA_KEY,
   cleanPersona,
   emptyPersona,
   normalizePersonaInsight,
@@ -156,6 +156,16 @@ function splitParagraphs(text) {
     .filter(Boolean)
 }
 
+function personaForForm(value) {
+  const parsed = cleanPersona(value)
+  if (!parsed) return emptyPersona()
+  const loaded = { ...emptyPersona(), ...parsed }
+  if (LEGACY_GENDER_MAP[loaded.gender]) {
+    loaded.gender = LEGACY_GENDER_MAP[loaded.gender]
+  }
+  return loaded
+}
+
 function OptionChips({ label, options, selected, onToggle }) {
   return (
     <div className="journal-options persona-chips" role="group" aria-label={label}>
@@ -193,39 +203,63 @@ function TermDetails({ title, items }) {
 }
 
 export default function PersonaView() {
+  const {
+    data,
+    ready,
+    mode,
+    user,
+    loadError,
+    syncError,
+    saving,
+    legacyAvailable,
+    importingLegacy,
+    legacyError,
+    reload,
+    updateSections,
+    retrySync,
+    dismissLegacy,
+    importLegacy,
+  } = useJournalAccount()
+  const { persona: storedPersona, personaInsight: insight } = data
+  const userId = user?.id ?? ''
+  const identityKey = `${mode}:${userId}`
+
   const [form, setForm] = useState(emptyPersona)
   const [savedPersona, setSavedPersona] = useState(null)
-  const [hasSavedPersona, setHasSavedPersona] = useState(false)
+  const [hydratedKey, setHydratedKey] = useState(null)
   const [feedback, setFeedback] = useState(null)
   const [confirmClear, setConfirmClear] = useState(false)
-  const [insight, setInsight] = useState(null)
   const [insightState, setInsightState] = useState('idle')
   const [insightError, setInsightError] = useState(null)
   const insightAbortRef = useRef(null)
   const insightInFlightRef = useRef(false)
   const insightRequestIdRef = useRef(0)
+  const identityRef = useRef(identityKey)
+
+  const hasSavedPersona = Boolean(storedPersona)
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(JOURNAL_PERSONA_KEY)
-      const parsed = stored ? cleanPersona(JSON.parse(stored)) : null
-      if (parsed) {
-        const loaded = { ...emptyPersona(), ...parsed }
-        if (LEGACY_GENDER_MAP[loaded.gender]) {
-          loaded.gender = LEGACY_GENDER_MAP[loaded.gender]
-        }
-        setForm(loaded)
-        setSavedPersona(cleanPersona(loaded))
-        setHasSavedPersona(true)
-      }
-      const storedInsight = window.localStorage.getItem(JOURNAL_PERSONA_INSIGHT_KEY)
-      if (storedInsight) {
-        const parsedInsight = normalizePersonaInsight(JSON.parse(storedInsight))
-        if (parsedInsight) setInsight(parsedInsight)
-      }
-    } catch (error) {
-      console.error('Não foi possível ler os dados locais da persona.', error)
-    }
+    if (!ready) return
+    const loaded = personaForForm(storedPersona)
+    setForm(loaded)
+    setSavedPersona(cleanPersona(loaded))
+    setHydratedKey(identityKey)
+  }, [ready, identityKey, storedPersona])
+
+  useEffect(() => {
+    if (identityRef.current === identityKey) return
+    identityRef.current = identityKey
+    insightRequestIdRef.current += 1
+    insightAbortRef.current?.abort()
+    insightAbortRef.current = null
+    insightInFlightRef.current = false
+    setInsightState('idle')
+    setInsightError(null)
+    setFeedback(null)
+    setConfirmClear(false)
+  }, [identityKey])
+
+  useEffect(() => {
     return () => {
       insightRequestIdRef.current += 1
       insightAbortRef.current?.abort()
@@ -261,65 +295,78 @@ export default function PersonaView() {
     setInsightError(null)
   }, [])
 
-  const clearInsight = useCallback(() => {
-    try {
-      window.localStorage.removeItem(JOURNAL_PERSONA_INSIGHT_KEY)
-    } catch (error) {
-      console.error('Não foi possível apagar o resumo local da persona.', error)
-    }
-    setInsight(null)
-    setInsightState('idle')
-    setInsightError(null)
-  }, [])
-
+  const showForm = ready && hydratedKey === identityKey
   const cleanedForm = cleanPersona(form)
-  const canSave = Boolean(cleanedForm)
+  const canSave = showForm && Boolean(cleanedForm)
   const isDirty = canSave && JSON.stringify(cleanedForm) !== JSON.stringify(savedPersona)
 
-  const handleSubmit = useCallback((event) => {
+  const handleSubmit = useCallback(async (event) => {
     event.preventDefault()
+    if (!ready) {
+      setFeedback({
+        text: 'Os dados da persona ainda estão carregando. Tente novamente em instantes.',
+        tone: 'info',
+      })
+      return
+    }
     const persona = cleanPersona(form)
     if (!persona) {
       setFeedback({ text: 'Preencha ao menos um campo para salvar sua persona.', tone: 'info' })
       return
     }
-    try {
-      const changed = JSON.stringify(savedPersona) !== JSON.stringify(persona)
-      window.localStorage.setItem(JOURNAL_PERSONA_KEY, JSON.stringify(persona))
-      setForm({ ...emptyPersona(), ...persona })
-      setSavedPersona(persona)
-      setHasSavedPersona(true)
-      setConfirmClear(false)
-      if (changed) {
-        cancelInsight()
-        clearInsight()
-      }
+    const changed = JSON.stringify(savedPersona) !== JSON.stringify(persona)
+    const patch = { persona }
+    if (changed) {
+      cancelInsight()
+      patch.personaInsight = null
+    }
+    const result = await updateSections(patch)
+    if (!result.ok) {
       setFeedback({
-        text: changed
-          ? 'Persona salva neste dispositivo. Se quiser, gere um novo resumo com IA.'
-          : 'Persona salva neste dispositivo.',
-        tone: 'success',
+        text:
+          result.error ||
+          (mode === 'account'
+            ? 'Não foi possível salvar a persona na sua conta.'
+            : 'Não foi possível salvar a persona neste navegador.'),
+        tone: 'info',
       })
-    } catch (error) {
-      console.error('Não foi possível salvar a persona local.', error)
-      setFeedback({ text: 'Não foi possível salvar a persona neste navegador.', tone: 'info' })
+      return
     }
-  }, [cancelInsight, clearInsight, form, savedPersona])
+    setForm({ ...emptyPersona(), ...persona })
+    setSavedPersona(persona)
+    setConfirmClear(false)
+    const where = mode === 'account' ? 'na sua conta' : 'neste navegador'
+    setFeedback({
+      text: changed
+        ? `Persona salva ${where}. Se quiser, gere um novo resumo com IA.`
+        : `Persona salva ${where}.`,
+      tone: 'success',
+    })
+  }, [cancelInsight, form, mode, ready, savedPersona, updateSections])
 
-  const clearPersona = useCallback(() => {
+  const clearPersona = useCallback(async () => {
     cancelInsight()
-    try {
-      window.localStorage.removeItem(JOURNAL_PERSONA_KEY)
-      clearInsight()
-      setForm(emptyPersona())
-      setSavedPersona(null)
-      setHasSavedPersona(false)
-      setConfirmClear(false)
-      setFeedback({ text: 'Persona e resumo apagados deste dispositivo.', tone: 'info' })
-    } catch (error) {
-      console.error('Não foi possível apagar a persona local.', error)
+    const result = await updateSections({ persona: null, personaInsight: null })
+    if (!result.ok) {
+      setFeedback({
+        text: result.error || 'Não foi possível apagar a persona agora.',
+        tone: 'info',
+      })
+      return
     }
-  }, [cancelInsight, clearInsight])
+    setForm(emptyPersona())
+    setSavedPersona(null)
+    setConfirmClear(false)
+    setInsightState('idle')
+    setInsightError(null)
+    setFeedback({
+      text:
+        mode === 'account'
+          ? 'Persona e resumo apagados da sua conta.'
+          : 'Persona e resumo apagados deste navegador.',
+      tone: 'info',
+    })
+  }, [cancelInsight, mode, updateSections])
 
   const handleGenerateInsight = useCallback(async () => {
     const persona = cleanPersona(form)
@@ -327,21 +374,29 @@ export default function PersonaView() {
       setFeedback({ text: 'Preencha ao menos um campo para gerar o resumo.', tone: 'info' })
       return
     }
+    if (!ready) {
+      setFeedback({
+        text: 'Os dados da persona ainda estão carregando. Tente novamente em instantes.',
+        tone: 'info',
+      })
+      return
+    }
     if (insightInFlightRef.current) return
 
-    try {
-      if (JSON.stringify(savedPersona) !== JSON.stringify(persona)) {
-        window.localStorage.setItem(JOURNAL_PERSONA_KEY, JSON.stringify(persona))
-        setSavedPersona(persona)
-        setHasSavedPersona(true)
-        setForm({ ...emptyPersona(), ...persona })
-        setConfirmClear(false)
-        clearInsight()
+    if (JSON.stringify(savedPersona) !== JSON.stringify(persona)) {
+      const saveResult = await updateSections({ persona, personaInsight: null })
+      if (!saveResult.ok) {
+        setFeedback({
+          text:
+            saveResult.error ||
+            'Não foi possível salvar a persona antes de gerar o resumo.',
+          tone: 'info',
+        })
+        return
       }
-    } catch (error) {
-      console.error('Não foi possível salvar a persona local.', error)
-      setFeedback({ text: 'Não foi possível salvar a persona neste navegador.', tone: 'info' })
-      return
+      setSavedPersona(persona)
+      setForm({ ...emptyPersona(), ...persona })
+      setConfirmClear(false)
     }
 
     const requestId = ++insightRequestIdRef.current
@@ -383,12 +438,16 @@ export default function PersonaView() {
         return
       }
 
-      try {
-        window.localStorage.setItem(JOURNAL_PERSONA_INSIGHT_KEY, JSON.stringify(normalized))
-      } catch (error) {
-        console.error('Não foi possível salvar o resumo local da persona.', error)
+      const saveResult = await updateSections({ personaInsight: normalized })
+      if (requestId !== insightRequestIdRef.current) return
+      if (!saveResult.ok) {
+        setFeedback({
+          text:
+            saveResult.error ||
+            'O resumo foi gerado, mas não foi possível salvar na sua conta agora.',
+          tone: 'info',
+        })
       }
-      setInsight(normalized)
       setInsightState('idle')
     } catch (err) {
       if (requestId !== insightRequestIdRef.current) return
@@ -397,7 +456,9 @@ export default function PersonaView() {
       setInsightError(
         timedOut
           ? 'A IA demorou demais para responder. Tenta novamente.'
-          : 'A IA está indisponível agora. Sua persona continua salva neste dispositivo.',
+          : mode === 'account'
+            ? 'A IA está indisponível agora. Sua persona continua salva na sua conta.'
+            : 'A IA está indisponível agora. Sua persona continua salva neste navegador.',
       )
       setInsightState('error')
     } finally {
@@ -407,7 +468,7 @@ export default function PersonaView() {
         insightInFlightRef.current = false
       }
     }
-  }, [clearInsight, form, savedPersona])
+  }, [form, mode, ready, savedPersona, updateSections])
 
   return (
     <div className="page-content">
@@ -430,6 +491,39 @@ export default function PersonaView() {
           só o que fizer sentido para você; nada aqui é diagnóstico ou obrigação.
         </p>
       </section>
+
+      {!showForm && !loadError && (
+        <div className="glass-panel detail-info journal-account-state" role="status">
+          <p className="eyebrow">CARREGANDO</p>
+          <p className="journal-challenge-copy">Buscando os dados da sua persona...</p>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="glass-panel detail-info journal-account-state">
+          <p className="eyebrow">PERSONA INDISPONÍVEL</p>
+          <p className="journal-challenge-copy">{loadError}</p>
+          <div className="journal-actions">
+            <button className="button button-secondary" type="button" onClick={() => void reload()}>
+              Tentar novamente
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showForm && (
+        <>
+          <JournalDataStatus
+            mode={mode}
+            saving={saving}
+            syncError={syncError}
+            onRetrySync={retrySync}
+            legacyAvailable={legacyAvailable}
+            importingLegacy={importingLegacy}
+            legacyError={legacyError}
+            onImportLegacy={importLegacy}
+            onDismissLegacy={dismissLegacy}
+          />
 
       <form className="glass-panel detail-info persona-panel" onSubmit={handleSubmit}>
         <fieldset className="persona-section">
@@ -699,7 +793,8 @@ export default function PersonaView() {
         </fieldset>
 
         <p className="persona-privacy">
-          Sua persona e o resumo ficam salvos somente neste dispositivo. Ao gerar o resumo, uma
+          Quando você está logado, sua persona e o resumo ficam salvos na sua conta e sincronizam
+          entre dispositivos. Sem login, ficam somente neste navegador. Ao gerar o resumo, uma
           reflexão ou o desafio de 30 dias com IA, esses dados são enviados para processamento por
           IA, conforme a <Link href="/privacidade">Política de Privacidade</Link>.
         </p>
@@ -754,8 +849,8 @@ export default function PersonaView() {
         {confirmClear && (
           <div className="persona-confirm">
             <p>
-              Apagar sua persona e o resumo deste dispositivo? As perguntas do desafio já salvas
-              continuam no diário.
+              Apagar sua persona e o resumo {mode === 'account' ? 'da sua conta' : 'deste navegador'}?
+              As perguntas do desafio já salvas continuam no diário.
             </p>
             <div className="journal-actions">
               <button className="button button-danger" type="button" onClick={clearPersona}>
@@ -837,6 +932,8 @@ export default function PersonaView() {
             </div>
           )}
         </section>
+      )}
+        </>
       )}
 
       <p className="profile-footnote">

@@ -1,10 +1,14 @@
-// Lógica do Diário simbólico: questionário de perfil, seleção da pergunta do dia e entradas.
-// Tudo local: perfil e entradas vivem no localStorage deste dispositivo.
+// Lógica do Diário simbólico: questionário de perfil, seleção da pergunta do dia, entradas e
+// normalização dos dados salvos na conta (Supabase) ou no modo visitante (localStorage).
 
 export const JOURNAL_SERVICE_ID = 'reflection-journal'
 export const JOURNAL_PERSONA_KEY = 'arcana:journal-persona'
 export const JOURNAL_PERSONA_INSIGHT_KEY = 'arcana:journal-persona-insight'
+export const JOURNAL_PROFILE_KEY = 'arcana:journal-profile'
+export const JOURNAL_ENTRIES_KEY = 'arcana:journal-entries'
 export const JOURNAL_CHALLENGE_KEY = 'arcana:journal-challenge'
+export const JOURNAL_RECENT_QUESTIONS_KEY = 'arcana:journal-recent-questions'
+export const JOURNAL_ANONYMOUS_PREFIX = 'arcana:journal-anon:'
 
 // Cada resposta soma um foco; o foco mais escolhido define o tom das perguntas-guia.
 export const quizQuestions = [
@@ -329,6 +333,109 @@ export function daysBetween(startDate, endDate) {
   const end = parseDateString(endDate)
   if (start === null || end === null) return null
   return Math.round((end - start) / 86_400_000)
+}
+
+function cleanJournalText(value, max) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+export function normalizeJournalProfile(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const profile = {}
+  for (const [rawKey, rawFocus] of Object.entries(value).slice(0, 20)) {
+    const key = rawKey.trim().slice(0, 60)
+    const focus = typeof rawFocus === 'string' ? rawFocus.trim().slice(0, 40) : ''
+    if (key && focus) profile[key] = focus
+  }
+  return Object.keys(profile).length ? profile : null
+}
+
+export function normalizeRecentQuestions(value) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const questions = []
+  for (const item of value) {
+    const date = typeof item?.date === 'string' ? item.date.trim().slice(0, 10) : ''
+    const rawQuestion = typeof item === 'string' ? item : item?.question
+    const question =
+      typeof rawQuestion === 'string'
+        ? rawQuestion.replace(/\s+/g, ' ').trim().slice(0, 240)
+        : ''
+    if (!question) continue
+    const key = `${date}|${question.toLocaleLowerCase('pt-BR')}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    questions.push({ date, question })
+    if (questions.length >= 365) break
+  }
+  return questions
+}
+
+export function normalizeJournalReflection(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const reflection = {
+    title: cleanJournalText(value.title, 90),
+    opening: cleanJournalText(value.opening, 500),
+    symbol: {
+      name: cleanJournalText(value.symbol?.name, 60),
+      meaning: cleanJournalText(value.symbol?.meaning, 500),
+    },
+    reflection: cleanJournalText(value.reflection, 1600),
+    question: cleanJournalText(value.question, 300),
+    smallAction: cleanJournalText(value.smallAction, 400),
+    closing: cleanJournalText(value.closing, 400),
+    tags: Array.isArray(value.tags)
+      ? value.tags.map((tag) => cleanJournalText(tag, 40)).filter(Boolean).slice(0, 6)
+      : [],
+  }
+  if (!reflection.title || !reflection.reflection || !reflection.question) return null
+  return reflection
+}
+
+export function normalizeJournalEntry(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const id = cleanJournalText(value.id, 120)
+  const date = cleanJournalText(value.date, 60)
+  if (!id || !date || Number.isNaN(new Date(date).getTime())) return null
+  const text = typeof value.text === 'string' ? value.text.slice(0, 10000) : ''
+  if (!text.trim()) return null
+  return {
+    id,
+    date,
+    prompt: cleanJournalText(value.prompt, 2000),
+    text,
+    reflection: normalizeJournalReflection(value.reflection),
+  }
+}
+
+export function normalizeJournalEntries(value) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const entries = []
+  for (const item of value) {
+    const entry = normalizeJournalEntry(item)
+    if (!entry || seen.has(entry.id)) continue
+    seen.add(entry.id)
+    entries.push(entry)
+    if (entries.length >= 2000) break
+  }
+  return entries
+}
+
+export function normalizeJournalChallenge(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const questions = normalizeChallengeQuestions(value.questions)
+  if (!questions) return null
+  const startDate = typeof value.startDate === 'string' ? value.startDate.trim() : ''
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return null
+  const id = cleanJournalText(value.id, 120)
+  return {
+    id: id || `challenge-${startDate}`,
+    title: cleanJournalText(value.title, 90),
+    startDate,
+    createdAt: cleanJournalText(value.createdAt, 60),
+    questions,
+  }
 }
 
 export function normalizeChallengeQuestions(value) {

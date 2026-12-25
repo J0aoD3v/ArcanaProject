@@ -14,7 +14,7 @@ export default function PrivacidadePage() {
   return (
     <main style={pageStyle}>
       <h1>Política de Privacidade do Arcana</h1>
-      <p><strong>Última atualização:</strong> 23 de dezembro de 2026.</p>
+      <p><strong>Última atualização:</strong> 25 de dezembro de 2026.</p>
 
       <p>
         O Arcana é um serviço de tarô, astrologia, numerologia, oráculos e
@@ -33,7 +33,10 @@ export default function PrivacidadePage() {
         <li>
           <strong>Dados fornecidos por você:</strong> informações de perfil,
           data, hora e local de nascimento, perguntas, tiragens, mapas,
-          leituras e reflexões diárias que você decidir salvar.
+          leituras, persona simbólica, entradas do diário, reflexões diárias,
+          resumo da persona e desafio de 30 dias que você decidir salvar.
+          Quando você está logado, esses dados do diário e da persona ficam
+          vinculados à sua conta; sem login, ficam somente no seu navegador.
         </li>
         <li>
           <strong>Dados técnicos essenciais:</strong> informações necessárias
@@ -44,8 +47,9 @@ export default function PrivacidadePage() {
 
       <h2>Como usamos os dados</h2>
       <p>
-        Usamos os dados para autenticar sua conta, salvar e exibir seu perfil e
-        suas leituras, calcular mapas e conteúdos solicitados, manter a
+        Usamos os dados para autenticar sua conta, salvar e exibir seu perfil,
+        suas leituras e seu diário simbólico, calcular mapas e conteúdos
+        solicitados, gerar resumos e reflexões quando você pedir, manter a
         segurança do serviço, corrigir erros e responder a pedidos de suporte.
         Não vendemos dados pessoais e não usamos os dados recebidos do Google
         para publicidade.

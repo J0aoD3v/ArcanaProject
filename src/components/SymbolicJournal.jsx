@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import JournalDataStatus from './JournalDataStatus.jsx'
+import { useJournalAccount } from '../lib/useJournalAccount.js'
 import {
-  JOURNAL_CHALLENGE_KEY,
-  JOURNAL_PERSONA_KEY,
   addDaysToDateString,
   challengeDayForDate,
   challengeProgress,
@@ -21,48 +21,12 @@ import {
   updateEntryReflection,
 } from '../lib/journal.js'
 
-const PROFILE_KEY = 'arcana:journal-profile'
-const ENTRIES_KEY = 'arcana:journal-entries'
-const RECENT_KEY = 'arcana:journal-recent-questions'
-
-function readStored(key, fallback) {
-  try {
-    const stored = window.localStorage.getItem(key)
-    return stored === null ? fallback : JSON.parse(stored)
-  } catch (error) {
-    console.error(`Não foi possível ler o diário local "${key}".`, error)
-    return fallback
-  }
-}
-
-function persist(key, value) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-  } catch (error) {
-    console.error(`Não foi possível salvar o diário local "${key}".`, error)
-  }
-}
-
 function splitParagraphs(text) {
   if (typeof text !== 'string') return []
   return text
     .split(/\n+/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
-}
-
-function normalizeRecentQuestions(value) {
-  if (!Array.isArray(value)) return []
-  return value
-    .map((item) => {
-      if (typeof item === 'string') return { date: '', question: item }
-      if (!item || typeof item.question !== 'string') return null
-      return {
-        date: typeof item.date === 'string' ? item.date : '',
-        question: item.question,
-      }
-    })
-    .filter((item) => item && item.question)
 }
 
 function ReflectionContent({ reflection }) {
@@ -111,12 +75,27 @@ function ReflectionContent({ reflection }) {
 }
 
 export default function SymbolicJournal() {
-  const [profile, setProfile] = useState(null)
-  const [persona, setPersona] = useState(null)
-  const [entries, setEntries] = useState([])
-  const [recentQuestions, setRecentQuestions] = useState([])
-  const [challenge, setChallenge] = useState(null)
-  const [hydrated, setHydrated] = useState(false)
+  const {
+    data,
+    ready,
+    mode,
+    user,
+    loadError,
+    syncError,
+    saving,
+    legacyAvailable,
+    importingLegacy,
+    legacyError,
+    reload,
+    updateSections,
+    retrySync,
+    dismissLegacy,
+    importLegacy,
+    setEntries,
+    setRecentQuestions,
+    setChallenge,
+  } = useJournalAccount()
+  const { profile, persona, entries, recentQuestions, challenge } = data
   const [editingQuiz, setEditingQuiz] = useState(false)
   const [draftAnswers, setDraftAnswers] = useState({})
   const [draftEntry, setDraftEntry] = useState('')
@@ -135,40 +114,33 @@ export default function SymbolicJournal() {
   const challengeInFlightRef = useRef(false)
   const challengeAbortRef = useRef(null)
   const challengeRequestIdRef = useRef(0)
+  const identityKey = `${mode}:${user?.id ?? ''}`
+  const identityRef = useRef(identityKey)
 
   useEffect(() => {
-    const storedProfile = readStored(PROFILE_KEY, null)
-    const storedEntries = readStored(ENTRIES_KEY, [])
-    const storedChallenge = readStored(JOURNAL_CHALLENGE_KEY, null)
-
-    setProfile(storedProfile && typeof storedProfile === 'object' ? storedProfile : null)
-    setPersona(cleanPersona(readStored(JOURNAL_PERSONA_KEY, null)))
-    setEntries(Array.isArray(storedEntries) ? storedEntries : [])
-    setRecentQuestions(normalizeRecentQuestions(readStored(RECENT_KEY, [])))
-    setChallenge(storedChallenge && Array.isArray(storedChallenge.questions) ? storedChallenge : null)
-    setHydrated(true)
-  }, [])
-
-  useEffect(() => {
-    if (hydrated) persist(ENTRIES_KEY, entries)
-  }, [entries, hydrated])
-
-  useEffect(() => {
-    if (hydrated) persist(RECENT_KEY, recentQuestions)
-  }, [recentQuestions, hydrated])
-
-  useEffect(() => {
-    if (!hydrated) return
-    if (challenge) {
-      persist(JOURNAL_CHALLENGE_KEY, challenge)
-      return
-    }
-    try {
-      window.localStorage.removeItem(JOURNAL_CHALLENGE_KEY)
-    } catch (error) {
-      console.error('Não foi possível limpar o desafio local.', error)
-    }
-  }, [challenge, hydrated])
+    if (identityRef.current === identityKey) return
+    identityRef.current = identityKey
+    requestIdRef.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    inFlightRef.current = false
+    challengeRequestIdRef.current += 1
+    challengeAbortRef.current?.abort()
+    challengeAbortRef.current = null
+    challengeInFlightRef.current = false
+    setEditingQuiz(false)
+    setDraftAnswers({})
+    setDraftEntry('')
+    setDeletingId(null)
+    setEditId(null)
+    setEditText('')
+    setAiState('idle')
+    setAiEntryId(null)
+    setErrorMessage(null)
+    setChallengeState('idle')
+    setChallengeError(null)
+    setConfirmResetChallenge(false)
+  }, [identityKey])
 
   const today = todayString()
   const todayEntry = useMemo(() => findEntryForDate(entries, today), [entries, today])
@@ -203,12 +175,9 @@ export default function SymbolicJournal() {
   }, [today])
 
   const saveProfile = useCallback((answers) => {
-    setProfile(answers)
-    persist(PROFILE_KEY, answers)
     // Perfil novo => limpa histórico de perguntas recentes.
-    setRecentQuestions([])
-    persist(RECENT_KEY, [])
-  }, [])
+    void updateSections({ profile: answers, recentQuestions: [] })
+  }, [updateSections])
 
   const answerQuiz = useCallback((questionId, focus) => {
     setDraftAnswers((current) => ({ ...current, [questionId]: focus }))
@@ -303,7 +272,7 @@ export default function SymbolicJournal() {
       setErrorMessage(
         timedOut
           ? 'A IA demorou demais para responder. Tenta novamente.'
-          : 'A IA está indisponível agora. Tuas anotações continuam salvas neste dispositivo.',
+          : 'A IA está indisponível agora. Suas anotações continuam salvas no seu diário.',
       )
       setAiState('error')
     } finally {
@@ -470,7 +439,7 @@ export default function SymbolicJournal() {
     setEditText(entry.text)
   }, [])
 
-  const hasProfile = hydrated && profile !== null && !editingQuiz
+  const hasProfile = ready && profile !== null && !editingQuiz
   const challengeCompleted = Boolean(progress?.completed)
   const startsTomorrow = Boolean(progress && progress.day === 0 && !challengeCompleted)
   const canGenerateChallenge = !challenge || challengeCompleted
@@ -485,12 +454,45 @@ export default function SymbolicJournal() {
         </Link>
       </div>
       <p className="journal-privacy-note">
-        Suas respostas, sua persona e as reflexões ficam salvas somente neste dispositivo
-        (navegador) e podem ser apagadas ao limpar os dados de navegação. Ao clicar em
-        &quot;Gerar reflexão com IA&quot; ou &quot;Gerar desafio de 30 dias&quot;, a anotação,
-        o perfil simbólico e a persona são enviados para processamento por IA, conforme nossa
-        política de privacidade.
+        Quando você está logado, seu perfil simbólico, sua persona, suas entradas, reflexões e
+        desafio ficam salvos na sua conta e sincronizam entre dispositivos. Sem login, eles ficam
+        somente neste navegador. Ao clicar em &quot;Gerar reflexão com IA&quot; ou &quot;Gerar
+        desafio de 30 dias&quot;, a anotação, o perfil simbólico e a persona são enviados para
+        processamento por IA, conforme nossa política de privacidade.
       </p>
+
+      {!ready && !loadError && (
+        <div className="glass-panel detail-info journal-account-state" role="status">
+          <p className="eyebrow">CARREGANDO</p>
+          <p className="journal-challenge-copy">Buscando os dados do seu diário...</p>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="glass-panel detail-info journal-account-state">
+          <p className="eyebrow">DIÁRIO INDISPONÍVEL</p>
+          <p className="journal-challenge-copy">{loadError}</p>
+          <div className="journal-actions">
+            <button className="button button-secondary" type="button" onClick={() => void reload()}>
+              Tentar novamente
+            </button>
+          </div>
+        </div>
+      )}
+
+      {ready && (
+        <>
+          <JournalDataStatus
+            mode={mode}
+            saving={saving}
+            syncError={syncError}
+            onRetrySync={retrySync}
+            legacyAvailable={legacyAvailable}
+            importingLegacy={importingLegacy}
+            legacyError={legacyError}
+            onImportLegacy={importLegacy}
+            onDismissLegacy={dismissLegacy}
+          />
 
       {(!hasProfile || editingQuiz) && (
         <div className="glass-panel detail-info journal-quiz">
@@ -607,9 +609,9 @@ export default function SymbolicJournal() {
             {!challengeCompleted && challenge && confirmResetChallenge && (
               <div className="journal-confirm">
                 <p>
-                  Recomeçar o desafio? As 30 perguntas atuais e o progresso serão apagados deste
-                  dispositivo. Suas entradas do diário e sua persona continuam salvas; depois
-                  você pode gerar um novo desafio com a persona atualizada.
+                  Recomeçar o desafio? As 30 perguntas atuais e o progresso serão apagados do seu
+                  diário. Suas entradas e sua persona continuam salvas; depois você pode gerar um
+                  novo desafio com a persona atualizada.
                 </p>
                 <div className="journal-actions">
                   <button className="button button-danger" type="button" onClick={resetChallenge}>
@@ -771,7 +773,7 @@ export default function SymbolicJournal() {
                       </>
                     ) : deletingId === entry.id ? (
                       <>
-                        <p>Excluir esta entrada? Ela sairá deste dispositivo e não poderá ser recuperada.</p>
+                        <p>Excluir esta entrada? Ela será apagada do seu diário e não poderá ser recuperada.</p>
                         <div className="journal-actions">
                           <button className="button button-danger" type="button" onClick={confirmDelete}>
                             Sim, excluir
@@ -845,6 +847,8 @@ export default function SymbolicJournal() {
               })
             )}
           </div>
+        </>
+      )}
         </>
       )}
     </section>

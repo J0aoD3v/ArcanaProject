@@ -1,4 +1,4 @@
-import { cleanPersona } from "../../../../src/lib/journal.js";
+import { cleanPersona, normalizeJournalReflection } from "../../../../src/lib/journal.js";
 import {
   generateOmniJson,
   getOmniRouteConfig,
@@ -23,34 +23,10 @@ function cleanList(value, maxItems = 8, maxText = 60) {
     .slice(0, maxItems);
 }
 
-function normalizeReflection(value) {
-  if (!value || typeof value !== "object") return null;
-
-  const reflection = {
-    title: cleanText(value.title, 90),
-    opening: cleanText(value.opening, 500),
-    symbol: {
-      name: cleanText(value.symbol?.name, 60),
-      meaning: cleanText(value.symbol?.meaning, 500),
-    },
-    reflection: cleanText(value.reflection, 1600),
-    question: cleanText(value.question, 300),
-    smallAction: cleanText(value.smallAction, 400),
-    closing: cleanText(value.closing, 400),
-    tags: cleanList(value.tags, 6, 40),
-  };
-
-  if (!reflection.title || !reflection.reflection || !reflection.question) {
-    return null;
-  }
-
-  return reflection;
-}
-
 function unavailableMessage(reason) {
   return reason === "upstream"
     ? "A IA não conseguiu responder agora. Tenta de novo em instantes."
-    : "A IA está indisponível agora. Tuas anotações continuam salvas neste dispositivo.";
+    : "A IA está indisponível agora. Tuas anotações continuam salvas no seu diário.";
 }
 
 export async function POST(request) {
@@ -160,7 +136,7 @@ Responda somente com o objeto JSON válido no formato exato acima, sem markdown 
     );
   }
 
-  const reflection = normalizeReflection(parseModelJson(result.content));
+  const reflection = normalizeJournalReflection(parseModelJson(result.content));
 
   if (!reflection) {
     return Response.json(

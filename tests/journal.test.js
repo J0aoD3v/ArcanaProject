@@ -15,7 +15,13 @@ import {
   findEntryForDate,
   guideQuestions,
   normalizeChallengeQuestions,
+  normalizeJournalChallenge,
+  normalizeJournalEntries,
+  normalizeJournalEntry,
+  normalizeJournalProfile,
+  normalizeJournalReflection,
   normalizePersonaInsight,
+  normalizeRecentQuestions,
   pickDailyQuestion,
   primaryFocus,
   quizQuestions,
@@ -236,6 +242,101 @@ test('createChallenge respeita data inicial e rejeita perguntas incompletas', ()
   assert.equal(tomorrow.startDate, '2026-01-02')
 
   assert.equal(createChallenge({ questions: challengeQuestions.slice(0, 10), now }), null)
+})
+
+test('normalizeJournalProfile valida o perfil simbólico', () => {
+  assert.equal(normalizeJournalProfile(null), null)
+  assert.equal(normalizeJournalProfile([]), null)
+  assert.deepEqual(
+    normalizeJournalProfile({
+      seeking: ' clareza ',
+      writing: 42,
+      ' themes ': 'direcao',
+      '': 'ignorado',
+    }),
+    { seeking: 'clareza', themes: 'direcao' },
+  )
+  assert.equal(normalizeJournalProfile({ seeking: 'x'.repeat(100) }).seeking.length, 40)
+})
+
+test('normalizeRecentQuestions normaliza itens e evita duplicatas', () => {
+  assert.deepEqual(normalizeRecentQuestions(null), [])
+  assert.deepEqual(
+    normalizeRecentQuestions([
+      '  Pergunta   antiga?  ',
+      { date: '2026-01-02', question: 'Pergunta   recente?' },
+      { date: '2026-01-02', question: 'pergunta recente?' },
+      { date: '2026-01-03', question: '' },
+      { question: 'x'.repeat(300) },
+    ]),
+    [
+      { date: '', question: 'Pergunta antiga?' },
+      { date: '2026-01-02', question: 'Pergunta recente?' },
+      { date: '', question: 'x'.repeat(240) },
+    ],
+  )
+})
+
+test('normalizeJournalEntry e normalizeJournalEntries validam entradas e reflexões', () => {
+  const reflection = normalizeJournalReflection({
+    title: '  Título  ',
+    reflection: '  Texto  ',
+    question: '  E agora?  ',
+    symbol: { name: 'Lua', meaning: 'Ciclo' },
+    tags: ['  ciclo ', '', 'ciclo'],
+  })
+  assert.equal(reflection.title, 'Título')
+  assert.equal(reflection.reflection, 'Texto')
+  assert.deepEqual(reflection.symbol, { name: 'Lua', meaning: 'Ciclo' })
+  assert.deepEqual(reflection.tags, ['ciclo', 'ciclo'])
+  assert.equal(normalizeJournalReflection({ title: 'Sem texto' }), null)
+
+  const valid = normalizeJournalEntry({
+    id: ' entry-1 ',
+    date: '2026-01-01T10:00:00.000Z',
+    prompt: '  Pergunta?  ',
+    text: '  Resposta  ',
+    reflection,
+  })
+  assert.equal(valid.id, 'entry-1')
+  assert.equal(valid.prompt, 'Pergunta?')
+  assert.equal(valid.text, '  Resposta  ')
+  assert.equal(valid.reflection.title, 'Título')
+
+  assert.equal(normalizeJournalEntry({ id: 'x', date: 'inválida', text: 'oi' }), null)
+  assert.equal(normalizeJournalEntry({ id: 'x', date: '2026-01-01', text: '   ' }), null)
+  assert.deepEqual(normalizeJournalEntries('não é lista'), [])
+  assert.equal(
+    normalizeJournalEntries([
+      valid,
+      { ...valid, text: 'duplicada' },
+      { id: 'entry-2', date: '2026-01-02', text: 'Outra' },
+    ]).length,
+    2,
+  )
+})
+
+test('normalizeJournalChallenge exige data inicial e 30 perguntas', () => {
+  const challenge = normalizeJournalChallenge({
+    id: ' challenge-1 ',
+    title: '  Ciclo  ',
+    startDate: '2026-01-01',
+    createdAt: '2026-01-01T10:00:00.000Z',
+    questions: challengeQuestions,
+  })
+  assert.equal(challenge.id, 'challenge-1')
+  assert.equal(challenge.title, 'Ciclo')
+  assert.equal(challenge.questions.length, 30)
+
+  assert.equal(
+    normalizeJournalChallenge({ startDate: '01/01/2026', questions: challengeQuestions }),
+    null,
+  )
+  assert.equal(
+    normalizeJournalChallenge({ startDate: '2026-01-01', questions: challengeQuestions.slice(0, 29) }),
+    null,
+  )
+  assert.equal(normalizeJournalChallenge(null), null)
 })
 
 test('addDaysToDateString atravessa mês e ano', () => {

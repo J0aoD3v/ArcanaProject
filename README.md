@@ -30,7 +30,7 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
    A recuperação de senha também usa essa chave para não enviar links a contas Google sem senha. A resposta continua igual para todos os endereços, para não revelar quais contas existem.
 3. O cliente de navegador fica em `utils/supabase/client.js`; o de servidor, em `utils/supabase/server.js`.
 4. `proxy.js` renova cookies de sessão quando necessário sem exigir login nem redirecionar as páginas públicas.
-5. Execute as migrações em `supabase/migrations/` no SQL Editor do projeto Supabase, em ordem. Elas criam as tabelas, o bucket das fotos e os campos de preferência de avatar necessários.
+5. Execute as migrações em `supabase/migrations/` no SQL Editor do projeto Supabase, em ordem. Elas criam as tabelas (incluindo `journal_states` para o diário por conta), o bucket das fotos e os campos de preferência de avatar necessários.
 6. As rotas REST ficam disponíveis em `/api/v1/`; `DELETE /api/v1/profiles/me` apaga a conta autenticada e seus dados vinculados.
 
 ## Configurar IA do Diário
@@ -44,7 +44,7 @@ As rotas `POST /api/diario/reflexao`, `POST /api/diario/desafio` e `POST /api/di
 
 Depois de cadastrar ou alterar variáveis na Vercel, faça um novo deploy (Redeploy); deployments existentes não leem as variáveis novas. O Tailscale Funnel e o OmniRoute precisam continuar ligados para a produção responder.
 
-O perfil simbólico, a persona, as entradas, as reflexões, o resumo da persona e o desafio de 30 dias ficam salvos somente no `localStorage` do navegador. A IA só é chamada quando a pessoa clica em gerar reflexão, resumo da persona ou desafio; nesse momento, a anotação/perfil/persona são enviados pela rota interna do servidor, sem expor a chave no cliente. O botão "Recomeçar desafio" apaga somente as 30 perguntas atuais e o progresso, mantendo persona e entradas, para permitir gerar um novo desafio com a persona atualizada.
+Quando a pessoa está logada, o perfil simbólico, a persona, as entradas, as reflexões, o resumo da persona e o desafio de 30 dias ficam salvos na conta no Supabase (tabela `journal_states`, com RLS owner-only), lidos e gravados por `GET/PATCH /api/diario/dados`, e sincronizam entre dispositivos. Sem login, ficam somente no `localStorage` deste navegador em chaves separadas do modo visitante. Dados antigos das chaves globais não são importados automaticamente para nenhuma conta: a interface mostra um aviso e só importa (ou usa no modo visitante) com confirmação explícita. A IA só é chamada quando a pessoa clica em gerar reflexão, resumo da persona ou desafio; nesse momento, a anotação/perfil/persona são enviados pela rota interna do servidor, sem expor a chave no cliente. O botão "Recomeçar desafio" apaga somente as 30 perguntas atuais e o progresso, mantendo persona e entradas, para permitir gerar um novo desafio com a persona atualizada.
 
 > Organização de código (Clean Code):
 > - libs “server-only” vivem em `src/server/**`
@@ -61,7 +61,7 @@ O perfil simbólico, a persona, as entradas, as reflexões, o resumo da persona 
 | `/servico/:slug` | Detalhes de uma experiência |
 | `/favoritos` | Favoritos deste navegador |
 | `/minha-jornada` | Histórico local de navegação |
-| `/persona` | Persona local (identidade/expressão de gênero, atrações, fé, neurotipo, gostos, habilidades) e resumo gerado por IA |
+| `/persona` | Persona (identidade/expressão de gênero, atrações, fé, neurotipo, gostos, habilidades) e resumo gerado por IA; salva na conta logada ou neste navegador no modo visitante |
 | `/perfil` | Preferências locais e login/cadastro opcional por email ou Google |
 | `/creditos` | Créditos e aviso sobre o caráter humorístico |
 | `/privacidade` | Política de Privacidade |
