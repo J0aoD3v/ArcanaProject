@@ -1,3 +1,4 @@
+import { cleanPersona } from "../../../../src/lib/journal.js";
 import {
   generateOmniJson,
   getOmniRouteConfig,
@@ -20,21 +21,6 @@ function cleanList(value, maxItems = 8, maxText = 60) {
     .map((item) => cleanText(item, maxText))
     .filter(Boolean)
     .slice(0, maxItems);
-}
-
-function cleanPersona(value) {
-  if (!value || typeof value !== "object") return null;
-  const persona = {
-    name: cleanText(value.name, 80),
-    gender: cleanText(value.gender, 40),
-    age: cleanText(typeof value.age === "number" ? String(value.age) : value.age, 3),
-    mbti: cleanText(value.mbti, 8),
-    belief: cleanText(value.belief, 400),
-    values: cleanText(value.values, 600),
-    personality: cleanText(value.personality, 800),
-    lifeMoment: cleanText(value.lifeMoment, 600),
-  };
-  return Object.values(persona).some(Boolean) ? persona : null;
 }
 
 function normalizeReflection(value) {
@@ -127,7 +113,7 @@ Sua tarefa é transformar a anotação da pessoa em uma reflexão bonita, pessoa
 Regras:
 - Fale em português brasileiro, com tom acolhedor, poético sem exagero e fácil de entender.
 - Personalize usando o perfil, a pergunta, o humor e as palavras da própria anotação.
-- Se houver persona, use-a apenas como contexto sensível (gênero, idade, MBTI, crença, valores, personalidade e momento de vida): personalize sem estereotipar, sem reduzir a pessoa ao MBTI e sem contrariar ou julgar suas crenças.
+- Se houver persona, use-a apenas como contexto sensível (identidade e expressão de gênero, idade, MBTI, orientações sexual e romântica, neurotipo, relação com religião ou espiritualidade, valores, personalidade, gostos, habilidades e momento de vida): personalize sem estereotipar, sem reduzir a pessoa ao MBTI ou a rótulos, sem tratá-la como diagnóstico e sem contrariar ou julgar suas crenças ou sua forma de funcionar.
 - Trate símbolos como metáforas para reflexão, nunca como previsão garantida ou verdade sobrenatural.
 - Não diagnostique saúde mental, não faça promessas e não dê ordens médicas, jurídicas ou financeiras.
 - Não repita a anotação inteira. Reflita sobre ela.

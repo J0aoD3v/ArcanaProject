@@ -3,6 +3,7 @@
 
 export const JOURNAL_SERVICE_ID = 'reflection-journal'
 export const JOURNAL_PERSONA_KEY = 'arcana:journal-persona'
+export const JOURNAL_PERSONA_INSIGHT_KEY = 'arcana:journal-persona-insight'
 export const JOURNAL_CHALLENGE_KEY = 'arcana:journal-challenge'
 
 // Cada resposta soma um foco; o foco mais escolhido define o tom das perguntas-guia.
@@ -205,31 +206,101 @@ export function addDaysToDateString(dateString, days) {
   return `${year}-${month}-${day}`
 }
 
-const PERSONA_FIELDS = {
+const PERSONA_TEXT_FIELDS = {
   name: 80,
   gender: 40,
+  genderExpression: 40,
   age: 3,
   mbti: 8,
+  religionPhysical: 80,
+  religionMental: 80,
   belief: 400,
   values: 600,
   personality: 800,
   lifeMoment: 600,
+  interests: 500,
+  skills: 400,
+  neuroNotes: 300,
+}
+
+const PERSONA_LIST_FIELDS = {
+  sexualOrientation: { maxItems: 8, maxText: 40 },
+  romanticOrientation: { maxItems: 8, maxText: 40 },
+  neurotype: { maxItems: 10, maxText: 50 },
 }
 
 export function emptyPersona() {
-  return Object.fromEntries(Object.keys(PERSONA_FIELDS).map((key) => [key, '']))
+  const persona = Object.fromEntries(
+    Object.keys(PERSONA_TEXT_FIELDS).map((key) => [key, '']),
+  )
+  for (const key of Object.keys(PERSONA_LIST_FIELDS)) {
+    persona[key] = []
+  }
+  return persona
+}
+
+function cleanListField(raw, { maxItems, maxText }) {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set()
+  const items = []
+  for (const item of raw) {
+    if (typeof item !== 'string') continue
+    const text = item.trim().slice(0, maxText)
+    if (!text) continue
+    const key = text.toLocaleLowerCase('pt-BR')
+    if (seen.has(key)) continue
+    seen.add(key)
+    items.push(text)
+    if (items.length >= maxItems) break
+  }
+  return items
 }
 
 export function cleanPersona(value) {
   if (!value || typeof value !== 'object') return null
   const persona = {}
-  for (const [key, max] of Object.entries(PERSONA_FIELDS)) {
+  for (const [key, max] of Object.entries(PERSONA_TEXT_FIELDS)) {
     const raw = value[key]
     const text = typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : ''
     persona[key] = text.trim().slice(0, max)
   }
   persona.age = persona.age.replace(/\D/g, '').slice(0, 3)
-  return Object.values(persona).some(Boolean) ? persona : null
+  for (const [key, limits] of Object.entries(PERSONA_LIST_FIELDS)) {
+    persona[key] = cleanListField(value[key], limits)
+  }
+  const hasText = Object.keys(PERSONA_TEXT_FIELDS).some((key) => persona[key])
+  const hasList = Object.keys(PERSONA_LIST_FIELDS).some((key) => persona[key].length > 0)
+  return hasText || hasList ? persona : null
+}
+
+export function normalizePersonaInsight(value) {
+  if (!value || typeof value !== 'object') return null
+
+  const title = typeof value.title === 'string' ? value.title.trim().slice(0, 90) : ''
+  const summary = typeof value.summary === 'string' ? value.summary.trim().slice(0, 1600) : ''
+
+  const rawHighlights = Array.isArray(value.highlights) ? value.highlights : []
+  const seen = new Set()
+  const highlights = []
+  for (const item of rawHighlights) {
+    if (typeof item !== 'string') continue
+    const text = item.trim().slice(0, 180)
+    if (!text) continue
+    const key = text.toLocaleLowerCase('pt-BR')
+    if (seen.has(key)) continue
+    seen.add(key)
+    highlights.push(text)
+    if (highlights.length >= 5) break
+  }
+
+  const rawGentleNote = value.gentleNote ?? value.carefulNote
+  const gentleNote =
+    typeof rawGentleNote === 'string' ? rawGentleNote.trim().slice(0, 400) : ''
+  const rawQuestion = value.question ?? value.reflectionQuestion
+  const question = typeof rawQuestion === 'string' ? rawQuestion.trim().slice(0, 300) : ''
+
+  if (!summary && highlights.length === 0) return null
+  return { title, summary, highlights, gentleNote, question }
 }
 
 function parseDateString(value) {

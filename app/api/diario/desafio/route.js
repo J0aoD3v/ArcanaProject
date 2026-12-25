@@ -1,4 +1,4 @@
-import { normalizeChallengeQuestions } from "../../../../src/lib/journal.js";
+import { cleanPersona, normalizeChallengeQuestions } from "../../../../src/lib/journal.js";
 import {
   generateOmniJson,
   getOmniRouteConfig,
@@ -19,21 +19,6 @@ function cleanList(value, maxItems = 80, maxText = 240) {
     .map((item) => cleanText(item, maxText))
     .filter(Boolean)
     .slice(0, maxItems);
-}
-
-function cleanPersona(value) {
-  if (!value || typeof value !== "object") return null;
-  const persona = {
-    name: cleanText(value.name, 80),
-    gender: cleanText(value.gender, 40),
-    age: cleanText(typeof value.age === "number" ? String(value.age) : value.age, 3),
-    mbti: cleanText(value.mbti, 8),
-    belief: cleanText(value.belief, 400),
-    values: cleanText(value.values, 600),
-    personality: cleanText(value.personality, 800),
-    lifeMoment: cleanText(value.lifeMoment, 600),
-  };
-  return Object.values(persona).some(Boolean) ? persona : null;
 }
 
 function unavailableMessage(reason) {
@@ -92,9 +77,9 @@ Sua tarefa é criar um desafio de 30 dias com exatamente 30 perguntas únicas, u
 
 Regras:
 - Fale em português brasileiro, com tom acolhedor, poético sem exagero e fácil de entender.
-- Use a persona (nome, gênero, idade, MBTI, crença ou visão de mundo, valores, personalidade e momento de vida) como base para personalizar as perguntas.
-- Respeite gênero, idade e crenças; nunca faça estereótipos, julgamentos, proselitismo ou suposições além do que foi escrito.
-- Não trate MBTI, idade ou crença como destino, diagnóstico ou verdade absoluta.
+- Use a persona (nome, idade, identidade e expressão de gênero, MBTI, atração sexual e romântica, neurotipo, crença ou visão de mundo, valores, personalidade, gostos, habilidades e momento de vida) como base para personalizar as perguntas.
+- Respeite gênero, idade, sexualidade, neurotipo e crenças; nunca faça estereótipos, julgamentos, proselitismo, suposições além do que foi escrito ou comentários invasivos sobre corpo, sexualidade ou diagnóstico.
+- Não trate MBTI, idade, neurotipo, sexualidade ou crença como destino, diagnóstico ou verdade absoluta; faça perguntas abertas que caibam para qualquer resposta.
 - Cada pergunta deve ser aberta, curta (até 140 caracteres), em português brasileiro, sem sim/não, e ajudar a pessoa a escrever sobre si.
 - Não faça diagnóstico de saúde mental nem promessas médicas, jurídicas ou financeiras.
 - Progressão em quatro etapas: dias 1-7 observação e presença; dias 8-14 valores, crenças e limites; dias 15-21 padrões, relações e escolhas; dias 22-30 integração e pequenos passos.

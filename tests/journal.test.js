@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   JOURNAL_CHALLENGE_KEY,
+  JOURNAL_PERSONA_INSIGHT_KEY,
   JOURNAL_PERSONA_KEY,
   addDaysToDateString,
   challengeDayForDate,
@@ -14,6 +15,7 @@ import {
   findEntryForDate,
   guideQuestions,
   normalizeChallengeQuestions,
+  normalizePersonaInsight,
   pickDailyQuestion,
   primaryFocus,
   quizQuestions,
@@ -25,8 +27,9 @@ import {
 const profile = { seeking: 'clareza', writing: 'clareza', themes: 'direcao', tone: 'clareza', rhythm: 'descanso' }
 const challengeQuestions = Array.from({ length: 30 }, (_, index) => `Pergunta ${index + 1}?`)
 
-test('chaves locais da persona e do desafio permanecem estáveis', () => {
+test('chaves locais da persona, do resumo e do desafio permanecem estáveis', () => {
   assert.equal(JOURNAL_PERSONA_KEY, 'arcana:journal-persona')
+  assert.equal(JOURNAL_PERSONA_INSIGHT_KEY, 'arcana:journal-persona-insight')
   assert.equal(JOURNAL_CHALLENGE_KEY, 'arcana:journal-challenge')
 })
 
@@ -113,30 +116,78 @@ test('emptyPersona e cleanPersona normalizam os campos completos', () => {
   assert.deepEqual(Object.keys(empty), [
     'name',
     'gender',
+    'genderExpression',
     'age',
     'mbti',
+    'religionPhysical',
+    'religionMental',
     'belief',
     'values',
     'personality',
     'lifeMoment',
+    'interests',
+    'skills',
+    'neuroNotes',
+    'sexualOrientation',
+    'romanticOrientation',
+    'neurotype',
   ])
+  assert.deepEqual(empty.sexualOrientation, [])
+  assert.deepEqual(empty.neurotype, [])
   assert.equal(cleanPersona(empty), null)
 
   const cleaned = cleanPersona({
     name: '  Ana  ',
-    gender: 'Feminino',
+    gender: 'Mulher trans',
+    genderExpression: 'Andrógina',
     age: '28 anos',
     mbti: 'INFJ',
+    religionPhysical: 'Estou fora de qualquer religião ou organização',
+    religionMental: 'Só acredito no meu coração, sem organização',
     belief: 'Espírita',
     values: 'Liberdade',
     personality: 'Introspectiva',
     lifeMoment: 'Transição',
+    interests: 'Jogos e música',
+    skills: 'Escutar pessoas',
+    neuroNotes: 'TDAH',
+    sexualOrientation: ['Demissexual', 'Demissexual', '  Pansexual  ', '', 42],
+    romanticOrientation: ['Demirromântico(a)', 'Arromântico(a)'],
+    neurotype: ['Neurodivergente', 'TDAH'],
     extra: 'ignorado',
   })
   assert.equal(cleaned.name, 'Ana')
   assert.equal(cleaned.age, '28')
+  assert.equal(cleaned.gender, 'Mulher trans')
+  assert.equal(cleaned.genderExpression, 'Andrógina')
+  assert.equal(cleaned.religionMental, 'Só acredito no meu coração, sem organização')
   assert.equal(cleaned.extra, undefined)
+  assert.deepEqual(cleaned.sexualOrientation, ['Demissexual', 'Pansexual'])
+  assert.deepEqual(cleaned.romanticOrientation, ['Demirromântico(a)', 'Arromântico(a)'])
+  assert.deepEqual(cleaned.neurotype, ['Neurodivergente', 'TDAH'])
   assert.equal(cleanPersona({ name: 'x'.repeat(200) }).name.length, 80)
+  assert.equal(cleanPersona({ neurotype: ['TDAH'] })?.neurotype[0], 'TDAH')
+  assert.equal(cleanPersona({ neurotype: [] }), null)
+})
+
+test('normalizePersonaInsight valida o resumo da persona', () => {
+  const insight = normalizePersonaInsight({
+    title: '  Um olhar  ',
+    summary: 'Você parece valorizar liberdade.',
+    highlights: ['Curiosidade', 'Curiosidade', '', 'Cuidado com pessoas'],
+    gentleNote: 'Sem pressa.',
+    question: 'O que te move agora?',
+  })
+  assert.deepEqual(insight, {
+    title: 'Um olhar',
+    summary: 'Você parece valorizar liberdade.',
+    highlights: ['Curiosidade', 'Cuidado com pessoas'],
+    gentleNote: 'Sem pressa.',
+    question: 'O que te move agora?',
+  })
+  assert.equal(normalizePersonaInsight(null), null)
+  assert.equal(normalizePersonaInsight({ title: 'só título' }), null)
+  assert.ok(normalizePersonaInsight({ highlights: ['Um ponto'] }))
 })
 
 test('normalizeChallengeQuestions exige 30 perguntas únicas e ordena por dia', () => {

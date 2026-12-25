@@ -35,7 +35,7 @@ O deploy na Vercel usa o projeto Next.js na raiz do repositório. As preferênci
 
 ## Configurar IA do Diário
 
-As rotas `POST /api/diario/reflexao` e `POST /api/diario/desafio` usam variáveis de servidor. Configure em `.env.local` e nas variáveis do projeto Vercel (Production, Preview e Development):
+As rotas `POST /api/diario/reflexao`, `POST /api/diario/desafio` e `POST /api/diario/persona` usam variáveis de servidor. Configure em `.env.local` e nas variáveis do projeto Vercel (Production, Preview e Development):
 
 - `AI_DIARY_ENABLED=true`
 - `OMNIROUTE_BASE_URL`: localmente `http://127.0.0.1:20128/v1`; na Vercel use a URL pública do Tailscale Funnel, por exemplo `https://SEU-HOST.SEU-TAILNET.ts.net/v1`. Não use `127.0.0.1` na Vercel, pois aponta para a própria função.
@@ -61,7 +61,7 @@ O perfil simbólico, a persona, as entradas, as reflexões e o desafio de 30 dia
 | `/servico/:slug` | Detalhes de uma experiência |
 | `/favoritos` | Favoritos deste navegador |
 | `/minha-jornada` | Histórico local de navegação |
-| `/persona` | Persona local usada como base das reflexões e do desafio de 30 dias do diário |
+| `/persona` | Persona local (identidade/expressão de gênero, atrações, fé, neurotipo, gostos, habilidades) e resumo gerado por IA |
 | `/perfil` | Preferências locais e login/cadastro opcional por email ou Google |
 | `/creditos` | Créditos e aviso sobre o caráter humorístico |
 | `/privacidade` | Política de Privacidade |
