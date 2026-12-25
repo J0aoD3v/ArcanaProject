@@ -44,7 +44,7 @@ As rotas `POST /api/diario/reflexao`, `POST /api/diario/desafio` e `POST /api/di
 
 Depois de cadastrar ou alterar variáveis na Vercel, faça um novo deploy (Redeploy); deployments existentes não leem as variáveis novas. O Tailscale Funnel e o OmniRoute precisam continuar ligados para a produção responder.
 
-O perfil simbólico, a persona, as entradas, as reflexões e o desafio de 30 dias ficam salvos somente no `localStorage` do navegador. A IA só é chamada quando a pessoa clica em gerar reflexão ou gerar desafio; nesse momento, a anotação/perfil/persona são enviados pela rota interna do servidor, sem expor a chave no cliente.
+O perfil simbólico, a persona, as entradas, as reflexões, o resumo da persona e o desafio de 30 dias ficam salvos somente no `localStorage` do navegador. A IA só é chamada quando a pessoa clica em gerar reflexão, resumo da persona ou desafio; nesse momento, a anotação/perfil/persona são enviados pela rota interna do servidor, sem expor a chave no cliente. O botão "Recomeçar desafio" apaga somente as 30 perguntas atuais e o progresso, mantendo persona e entradas, para permitir gerar um novo desafio com a persona atualizada.
 
 > Organização de código (Clean Code):
 > - libs “server-only” vivem em `src/server/**`

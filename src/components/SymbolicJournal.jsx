@@ -128,6 +128,7 @@ export default function SymbolicJournal() {
   const [errorMessage, setErrorMessage] = useState(null)
   const [challengeState, setChallengeState] = useState('idle')
   const [challengeError, setChallengeError] = useState(null)
+  const [confirmResetChallenge, setConfirmResetChallenge] = useState(false)
   const inFlightRef = useRef(false)
   const abortRef = useRef(null)
   const requestIdRef = useRef(0)
@@ -442,6 +443,12 @@ export default function SymbolicJournal() {
     setChallengeError(null)
   }, [])
 
+  const resetChallenge = useCallback(() => {
+    cancelarDesafio()
+    setChallenge(null)
+    setConfirmResetChallenge(false)
+  }, [cancelarDesafio])
+
   const confirmDelete = useCallback(() => {
     if (!deletingId) return
     setEntries((current) => current.filter((entry) => entry.id !== deletingId))
@@ -582,6 +589,41 @@ export default function SymbolicJournal() {
                   </p>
                 )}
               </>
+            )}
+
+            {!challengeCompleted && challenge && !confirmResetChallenge && (
+              <div className="journal-actions">
+                <button
+                  className="button button-danger-outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmResetChallenge(true)}
+                >
+                  Recomeçar desafio
+                </button>
+              </div>
+            )}
+
+            {!challengeCompleted && challenge && confirmResetChallenge && (
+              <div className="journal-confirm">
+                <p>
+                  Recomeçar o desafio? As 30 perguntas atuais e o progresso serão apagados deste
+                  dispositivo. Suas entradas do diário e sua persona continuam salvas; depois
+                  você pode gerar um novo desafio com a persona atualizada.
+                </p>
+                <div className="journal-actions">
+                  <button className="button button-danger" type="button" onClick={resetChallenge}>
+                    Sim, recomeçar
+                  </button>
+                  <button
+                    className="button button-quiet"
+                    type="button"
+                    onClick={() => setConfirmResetChallenge(false)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
             )}
 
             {challengeState === 'loading' && (
